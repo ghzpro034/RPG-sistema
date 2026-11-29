@@ -1,6 +1,6 @@
 "use client";
 
-import { Crosshair, Dices, Flame, LogOut, Minus, Plus, RotateCcw, Shield, Skull, Sparkles, Sword, TrendingDown, Zap } from "lucide-react";
+import { Check, Crosshair, Dices, Flame, LogOut, Minus, Plus, RotateCcw, Shield, Skull, Sparkles, Sword, TrendingDown, X, Zap } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Memorial } from "@/components/mesa/Memorial";
@@ -13,6 +13,7 @@ import { useCombate } from "@/components/combate";
 import { Resultado, detalheDe, rotuloDe } from "@/components/ficha/rolador";
 import { AplicarDano } from "@/components/mesa/AplicarDano";
 import { PainelCombate } from "@/components/mesa/PainelCombate";
+import { PedirTeste } from "@/components/mesa/PedirTeste";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { corDoEstado, estadoDe, fundoDoEstado } from "@/lib/estado";
 import { apagarImagensSemUso } from "@/lib/imagem";
@@ -224,7 +225,56 @@ function LinhaUso({ uso, nome }: { uso: UsoCarta; nome: string }) {
   );
 }
 
-function FeedRolagens({ rolagens, usos, nomes }: { rolagens: Rolagem[]; usos: UsoCarta[]; nomes: Map<string, string> }) {
+// Mestre julga um D20 com ✓/✗ (tocar no escolhido de novo desfaz); o jogador vê o veredito ao vivo
+function JulgarD20({ rolagem, aoJulgar }: { rolagem: Rolagem; aoJulgar: (r: Rolagem) => void }) {
+  const supabase = useMemo(() => createClient(), []);
+  const [enviando, setEnviando] = useState(false);
+  async function julgar(passou: boolean) {
+    setEnviando(true);
+    const { data, error } = await supabase.rpc("julgar_rolagem", {
+      p_rolagem: rolagem.id,
+      p_passou: rolagem.veredito === passou ? null : passou,
+    });
+    setEnviando(false);
+    if (error) return toast.error(error.message);
+    aoJulgar(data as Rolagem);
+  }
+  const opcoes = [
+    { passou: true, rotulo: "Passou", Icone: Check, cor: "border-estavel bg-estavel text-white" },
+    { passou: false, rotulo: "Não passou", Icone: X, cor: "border-instavel bg-instavel text-white" },
+  ];
+  return (
+    <div className="mt-1 flex gap-1.5" role="group" aria-label={`Julgar o D20 de ${rolagem.atributo}`}>
+      {opcoes.map(({ passou, rotulo, Icone, cor }) => (
+        <button
+          key={rotulo}
+          type="button"
+          disabled={enviando}
+          aria-pressed={rolagem.veredito === passou}
+          onClick={() => void julgar(passou)}
+          className={cn(
+            "flex h-8 items-center gap-1 rounded-md border px-2 text-sm transition-colors pointer-coarse:h-11 disabled:opacity-50",
+            rolagem.veredito === passou ? cor : "border-border text-muted-foreground hover:text-foreground",
+          )}
+        >
+          <Icone className="size-3.5" aria-hidden /> {rotulo}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function FeedRolagens({
+  rolagens,
+  usos,
+  nomes,
+  aoJulgar,
+}: {
+  rolagens: Rolagem[];
+  usos: UsoCarta[];
+  nomes: Map<string, string>;
+  aoJulgar: (r: Rolagem) => void;
+}) {
   // rolagens e cartas usadas, da mais nova para a mais antiga
   const eventos = [
     ...rolagens.map((r) => ({ tipo: "rolagem" as const, quando: r.created_at, r })),
@@ -258,7 +308,9 @@ function FeedRolagens({ rolagens, usos, nomes }: { rolagens: Rolagem[]; usos: Us
                   </p>
                   <p className="text-sm text-muted-foreground">
                     {r.dado === "d20"
-                      ? `${r.resultado}${r.bonus ? ` ${r.bonus > 0 ? "+" : "−"} ${Math.abs(r.bonus)}` : ""} · você julga`
+                      ? `${r.resultado}${r.bonus ? ` ${r.bonus > 0 ? "+" : "−"} ${Math.abs(r.bonus)}` : ""}${
+                          r.cd ? ` contra CD ${r.cd}` : r.pedido_id && r.veredito !== null ? " contra a CD secreta" : ""
+                        }${r.veredito === null ? " · você julga" : ""}`
                       : r.dado === "d100"
                         ? r.sucesso
                           ? "Sucesso"
@@ -267,6 +319,7 @@ function FeedRolagens({ rolagens, usos, nomes }: { rolagens: Rolagem[]; usos: Us
                     {r.reforcado && r.dado !== "dano" && ` · reforçado (${r.dados?.join(" e ")})`}
                     {r.refeitos > 0 && ` · refeito ${r.refeitos}×`}
                   </p>
+                  {r.dado === "d20" && <JulgarD20 rolagem={r} aoJulgar={aoJulgar} />}
                 </div>
                 {r.refeitos > 0 && <RotateCcw className="size-4 text-muted-foreground" aria-hidden />}
                 <time className="text-sm text-muted-foreground tabular-nums" suppressHydrationWarning>
@@ -542,7 +595,8 @@ export function MesaAoVivo({ campanhaId, inicial }: { campanhaId: string; inicia
       </div>
       <aside className="flex flex-col gap-8">
         {/* o que mais se olha durante a sessão vem primeiro */}
-        <FeedRolagens rolagens={rolagens} usos={usos} nomes={nomes} />
+        <FeedRolagens rolagens={rolagens} usos={usos} nomes={nomes} aoJulgar={(r) => setRolagens((lista) => mesclarRolagem(lista, r))} />
+        <PedirTeste campanhaId={campanhaId} personagens={personagens} />
         <EntregarItem personagens={personagens} itens={inicial.itens} />
         <HistoricoAlteracoes alteracoes={alteracoes} nomes={nomes} autores={inicial.autores} />
         <TrazerPersonagem campanhaId={campanhaId} disponiveis={inicial.disponiveis} />

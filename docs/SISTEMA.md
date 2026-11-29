@@ -48,6 +48,8 @@ Três **características** (o valor em %, de 0 a 100), cada uma com suas **espec
 
 - **Decidido (18/11): empate é sucesso** (resultado ≤ valor), mesmo o Compêndio dizendo "menor".
 - **Decidido (18/11): no D20 o app rola, soma os bônus e mostra; o mestre julga** se passou da CD.
+- **Decidido (29/11):** contra uma CD, **total ≥ CD passa** (empate passa, como no D100). O mestre pode pedir o teste
+  com a CD visível ou secreta; sem CD, ele julga com ✓/✗.
 
 ### Pontos de Esforço (PE)
 

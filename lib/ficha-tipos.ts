@@ -178,6 +178,38 @@ export type Graca = {
 /** d100/d20: testes; tiro: D8 ou D6 (alvo = faces); dano: o dado do item (bonus = o fixo, resultado = o total) */
 export type Dado = "d100" | "d20" | "tiro" | "dano";
 
+/** as especializações de cada característica, na ordem da ficha (a mesma de nova_ficha_atributos) */
+export const ESPECIALIZACOES: Record<Grupo, string[]> = {
+  vigor: ["Força", "Movimento", "Furtividade", "Resistência"],
+  mental: ["Vasculhar", "Percepção", "Conhecimento", "Atirar", "Criar"],
+  social: ["Lábia", "Intimidação", "Adestramento", "Sorte", "Presença"],
+};
+
+export const NOME_CARACTERISTICA: Record<Grupo, string> = { vigor: "Vigor", mental: "Mental", social: "Social" };
+
+/** o mestre pede um teste: D20 de uma especialização (com ou sem CD) ou D100 de uma característica */
+export type PedidoTeste = {
+  id: string;
+  campanha_id: string;
+  personagem_id: string;
+  dado: "d20" | "d100";
+  /** D20: nome da especialização; D100: vigor, mental ou social */
+  alvo: string;
+  /** a CD visível; nula se não houver CD ou se for secreta */
+  cd: number | null;
+  cd_secreta: boolean;
+  rolagem_id: string | null;
+  cancelado: boolean;
+  created_at: string;
+};
+
+/** "D20 de Percepção · CD 15", "D20 de Lábia · CD secreta", "D100 de Vigor" */
+export function textoDoPedido(p: Pick<PedidoTeste, "dado" | "alvo" | "cd" | "cd_secreta">) {
+  const alvo = p.dado === "d100" ? (NOME_CARACTERISTICA[p.alvo as Grupo] ?? p.alvo) : p.alvo;
+  const cd = p.cd_secreta ? " · CD secreta" : p.cd ? ` · CD ${p.cd}` : "";
+  return `${p.dado === "d20" ? "D20" : "D100"} de ${alvo}${cd}`;
+}
+
 export type Rolagem = {
   id: string;
   campanha_id: string;
@@ -197,6 +229,12 @@ export type Rolagem = {
   dados: number[];
   reforcado: boolean;
   refeitos: number;
+  /** a CD do pedido do mestre, quando ela é visível (secreta fica nula) */
+  cd: number | null;
+  /** passou? D20: o mestre julga (✓/✗) ou a CD decide; D100 de um pedido: igual a `sucesso`; nulo = ainda não julgado */
+  veredito: boolean | null;
+  /** o pedido de teste do mestre que esta rolagem respondeu */
+  pedido_id: string | null;
   /** "Reforçado", "Refeito", "D6", "Crítico", "Desvantagem" */
   modificadores: string[];
   created_at: string;

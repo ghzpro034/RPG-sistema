@@ -5,6 +5,7 @@ import { Atributos } from "@/components/ficha/Atributos";
 import { Divisor } from "@/components/Divisor";
 import { Baralho } from "@/components/ficha/Baralho";
 import { Combate } from "@/components/ficha/Combate";
+import { Pedidos } from "@/components/ficha/Pedidos";
 import { Cabecalho } from "@/components/ficha/Cabecalho";
 import { Conhecimento } from "@/components/ficha/Conhecimento";
 import { useConteudoAoVivo } from "@/components/ficha/conteudo";
@@ -73,6 +74,8 @@ function Conteudo({ dados }: { dados: DadosFicha }) {
 
   return (
     <>
+      {/* o teste que o mestre pediu aparece antes de tudo */}
+      <Pedidos />
       <Cabecalho retratoInicial={dados.retratoUrl} cartas={ao.cartas} />
       {/* só aparece durante o combate da mesa aberta */}
       <Combate campanhaAtual={dados.campanhaAtual} atributos={dados.atributos} />

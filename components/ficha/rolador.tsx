@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { useFicha } from "@/components/ficha/contexto";
 import { Button } from "@/components/ui/button";
 import { COR_DO_TIRO, localDoTiro, type ModoDano } from "@/lib/combate";
-import { CUSTO_REFAZER, CUSTO_REFORCAR, type Grupo, type Rolagem } from "@/lib/ficha-tipos";
+import { CUSTO_REFAZER, CUSTO_REFORCAR, type Grupo, type PedidoTeste, type Rolagem } from "@/lib/ficha-tipos";
 import { createClient, nomeCanal } from "@/lib/supabase/client";
 
 type Contexto = {
@@ -28,6 +28,8 @@ type Contexto = {
   rolarDano: (inventarioId: string, modo: ModoDano, faces?: number) => Promise<void>;
   /** +2 PE (só Estável; O Órfão também quando Ferido) */
   recuperarFoco: () => Promise<void>;
+  /** rola o teste que o mestre pediu (usa o Reforçar armado) */
+  responderPedido: (pedido: PedidoTeste) => Promise<void>;
   refazer: () => Promise<void>;
   fechar: () => void;
 };
@@ -157,6 +159,16 @@ export function RoladorProvider({ campanhaAtual, children }: { campanhaAtual: st
     [pedirSemReforco],
   );
 
+  const responderPedido = useCallback(
+    async (pedido: PedidoTeste) => {
+      await comDado(pedido.dado === "d20" ? 20 : 100, () =>
+        supabase.rpc("responder_pedido", { p_pedido: pedido.id, p_reforcar: reforcar }),
+      );
+      setReforcar(false);
+    },
+    [supabase, reforcar, comDado],
+  );
+
   const recuperarFoco = useCallback(async () => {
     setRolando(true);
     const { data, error } = await supabase.rpc("recuperar_foco", { p_personagem: personagem.id, p_campanha: campanhaAtual });
@@ -189,6 +201,7 @@ export function RoladorProvider({ campanhaAtual, children }: { campanhaAtual: st
         rolarTiro,
         rolarDano,
         recuperarFoco,
+        responderPedido,
         refazer,
         fechar: () => setUltima(null),
       }}
@@ -236,7 +249,8 @@ export function totalDe(rolagem: Rolagem) {
 
 // a cor do número: D20 dourado (o mestre julga), D100 verde/vermelho, tiro pelo local, dano vermelho
 function corDe(rolagem: Rolagem) {
-  if (rolagem.dado === "d20") return "text-ouro";
+  // D20 julgado: verde ou vermelho como o D100; ainda sem veredito, dourado (o mestre julga)
+  if (rolagem.dado === "d20") return rolagem.veredito === null ? "text-ouro" : rolagem.veredito ? "text-estavel" : "text-instavel";
   if (rolagem.dado === "tiro") return COR_DO_TIRO[localDoTiro(rolagem.resultado).tipo];
   if (rolagem.dado === "dano") return "text-instavel";
   return rolagem.sucesso ? "text-estavel" : "text-instavel";
@@ -244,7 +258,7 @@ function corDe(rolagem: Rolagem) {
 
 /** o que vai embaixo do número: Sucesso/Falha, D20, o local do tiro ou "Dano" */
 export function rotuloDe(rolagem: Rolagem) {
-  if (rolagem.dado === "d20") return "D20";
+  if (rolagem.dado === "d20") return rolagem.veredito === null ? "D20" : rolagem.veredito ? "Passou" : "Não passou";
   if (rolagem.dado === "tiro") return localDoTiro(rolagem.resultado).local;
   if (rolagem.dado === "dano") return "Dano";
   return rolagem.sucesso ? "Sucesso" : "Falha";
@@ -333,7 +347,13 @@ export function PainelResultado() {
                   {ultima.dado === "d100" && <span className="text-muted-foreground">≤ {ultima.alvo}</span>}
                 </p>
                 {contaDoD20(ultima) && <p className="text-muted-foreground">Dado {contaDoD20(ultima)} de bônus</p>}
-                {ultima.dado === "d20" && <p className="text-muted-foreground">O mestre diz se passou.</p>}
+                {ultima.dado === "d20" && ultima.veredito === null && (
+                  <p className="text-muted-foreground">O mestre diz se passou.</p>
+                )}
+                {ultima.cd && <p className="text-muted-foreground">CD {ultima.cd}</p>}
+                {ultima.pedido_id && !ultima.cd && ultima.dado === "d20" && ultima.veredito !== null && (
+                  <p className="text-muted-foreground">CD secreta</p>
+                )}
                 {detalheDe(ultima) && <p className="text-muted-foreground">{detalheDe(ultima)}</p>}
                 {ultima.dado !== "dano" && ultima.dados?.length > 1 && (
                   <p className="text-muted-foreground">

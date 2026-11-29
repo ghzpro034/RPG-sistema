@@ -4,7 +4,7 @@
 > atualize no mesmo commit de qualquer mudança que altere o que está escrito aqui (nova função,
 > migration, decisão de regra, pendência resolvida ou nova).
 >
-> Última atualização: 2026-11-27
+> Última atualização: 2026-11-29
 >
 > Visão completa (histórico, decisões com o porquê, banco, desempenho): [`RELATORIO.md`](RELATORIO.md).
 
@@ -66,9 +66,9 @@ A secret key e a senha do Postgres não são usadas pelo app.
   (trocar de mesa), `(mesa)/catalogo` (itens e cartas do mestre). `actions.ts` tem as server actions;
   `manifest.ts`, `icon.png` e `apple-icon.png` são do PWA.
 - `components/ficha/` — blocos da ficha (`Cabecalho`, `Vitais`, `Atributos`, `Baralho`, `Inventario`,
-  `Conhecimento`, `EnganarMorte`, `MemoriasGracas`, `Travas`, `Companheiros`), `contexto.tsx`
+  `Conhecimento`, `EnganarMorte`, `MemoriasGracas`, `Travas`, `Companheiros`, `Pedidos`), `contexto.tsx`
   (salvar/sincronizar a ficha) e `rolador.tsx` (D100, Reforçar/Refazer, últimas rolagens).
-- `components/mesa/` — `MesaAoVivo`, `PainelCombate` (ordem e vez), `AplicarDano`, `EntregarItem`,
+- `components/mesa/` — `MesaAoVivo`, `PainelCombate` (ordem e vez), `AplicarDano`, `PedirTeste`, `EntregarItem`,
   `HistoricoAlteracoes`, `TrazerPersonagem`, `Memorial`. `components/combate.ts` tem o hook `useCombate`
   (Mesa e ficha); `components/ficha/Combate.tsx` é o painel de combate da ficha.
 - `components/Sigilo.tsx`, `Divisor.tsx`, `Cantoneiras.tsx` — o símbolo do RPG, o ornamento entre seções e os cantos de gravura.
@@ -96,7 +96,13 @@ A secret key e a senha do Postgres não são usadas pelo app.
   Percepção, Conhecimento, Atirar, Criar), Social (Lábia, Intimidação, Adestramento, Sorte, Presença). O valor de
   Vigor/Mental/Social fica em `personagens.vigor|mental|social` e **o mestre digita** (ainda não há fórmula).
 - **D100 (`rolar_d100`):** na característica; sucesso quando `resultado <= valor` (empate é sucesso, decisão do usuário).
-- **D20 (`rolar_d20`):** na especialização; o app soma `atributos.bonus` e mostra o total; **o mestre julga** (sucesso fica nulo).
+- **D20 (`rolar_d20`):** na especialização; o app soma `atributos.bonus` e mostra o total. **O mestre julga** no feed da
+  Mesa com ✓/✗ (`julgar_rolagem`, grava `rolagens.veredito`; tocar de novo desfaz) e o jogador vê "Passou/Não passou".
+- **Pedir teste (29/11):** o mestre pede a um ou mais personagens um D20 de especialização (com ou sem CD) ou um D100 de
+  característica (`pedir_teste`, tabela `pedidos_teste`). O pedido aparece no topo da ficha e o jogador rola
+  (`responder_pedido`, usa o Reforçar armado). **Com CD, o veredito sai na hora: total ≥ CD passa (empate passa, como
+  no D100)**. A CD pode ser **secreta** (o mestre marca): fica em `pedidos_cd_secreta`, que só o mestre lê, e o jogador
+  vê só o veredito. O Refazer recalcula o veredito pela CD; num D20 julgado à mão, o Refazer zera o veredito.
 - **Reforçar (−1 PE):** declarado antes de rolar; 2 dados (D100 vale o menor, D20 vale o maior).
 - **Refazer (−2 PE):** sem limite enquanto houver PE; repete no mesmo dado e modo.
 - **Estados da vida (`lib/estado.ts`):** Morrendo em 0; Instável abaixo de `limiar_instavel` (de cada ficha); Ferido
@@ -197,6 +203,7 @@ O usuário roda cada migration no **SQL Editor do Supabase** antes do push do c�
 | `20261127000000_sistema_fase_c` | Inventário do sistema novo: dano e criador nos itens, `memorias_item` (nome/descrição/efeito), limite de memórias pela raridade, espaços por raridade e por ficha, `entregar_item` por raridade | sim |
 | `20261128000000_sistema_fase_d` | Combate: grupos A/B, estado do combate na mesa (rodada, vez) e a sequência no banco, `rolar_tiro`, `rolar_dano`, Refazer do tiro, `recuperar_foco`, `aplicar_dano`; rolagens aceitam tiro e dano | sim |
 | `20261129000000_mesa_correcoes` | Auditoria da Mesa: a vez guarda a pessoa (`combate_vez_de`, `vez_atual`, `marcar_vez`), "Começar" não zera combate em andamento, morte sai do grupo, `ajustar_vida` (−/+ por diferença) | sim |
+| `20261130000000_testes_d20` | Julgar o D20 (`rolagens.veredito`, `julgar_rolagem`) e pedir teste com CD visível ou secreta (`pedidos_teste`, `pedidos_cd_secreta`, `pedir_teste`, `responder_pedido`, `cancelar_pedido`); Refazer recalcula o veredito | sim |
 
 ## Estado atual
 
@@ -213,9 +220,10 @@ as 19 cartas do Compêndio com arte no catálogo de cada mestre, custos em PE/Si
 Mesa, limites do baralho e Caminho da ficha escolhido pelo mestre. **Fase C** (inventário): espaços por raridade em
 cada ficha, dano e criador nos itens, memórias de arma com nome/história/efeito e as estrelas ★. **Visual** das cartas
 e fichas (Grenze Gotisch, Belleza, sigilo, molduras). **Fase D** (combate): grupos A/B, vez controlada pelo mestre
-e vista ao vivo na ficha, tiro D8/D6, dano das armas, Defender, Recuperar Foco e aplicar dano com a conta.
+e vista ao vivo na ficha, tiro D8/D6, dano das armas, Defender, Recuperar Foco e aplicar dano com a conta. **Testes (29/11):** o mestre julga
+o D20 com ✓/✗ e pede testes com CD visível ou secreta.
 
-**Em andamento:** nada. As correções da auditoria da Mesa estão no ar; as funcionalidades sugeridas estão em Pendências.
+**Em andamento:** nada. As funcionalidades sugeridas que faltam estão em Pendências.
 
 **Lição (24/11):** o Supabase pausou entre 16 e 19/11 mesmo com o keep-alive antigo, porque a consulta recebia
 "sem permissão" e isso não contou como uso. O batimento precisa ser uma operação que dá certo (hoje, uma escrita).
@@ -229,6 +237,8 @@ deploy da Vercel falhou. Atualizado para 16.4.6. Se um deploy falhar do nada, ro
 - As imagens guardadas no celular (na segunda abertura da ficha, as imagens aparecem na hora, sem baixar de novo).
 - A Fase A: D100 numa característica, D20 numa especialização (com bônus), Reforçar/Refazer nos dois dados,
   e o mestre editando características, bônus, limiar de Instável, limite de congelamento e raça.
+- Pedir teste: pedir um D20 com CD visível e outro com CD secreta, o jogador rolar pelo aviso da ficha (o veredito
+  aparece para os dois), julgar um D20 livre com ✓/✗ e cancelar um pedido.
 - A Fase D: começar um combate na Mesa, pôr cada um no Grupo A/B, passar a vez (a ficha do jogador mostra
   "É a sua vez!" ao vivo), atirar D8/D6, rolar o dano de uma arma, Recuperar Foco e aplicar dano com Defender.
 - A Fase C: entregar itens até encher uma raridade (deve recusar), mudar os espaços como mestre, escrever as
@@ -259,7 +269,7 @@ deploy da Vercel falhou. Atualizado para 16.4.6. Se um deploy falhar do nada, ro
 - Instalar o PWA num Android e num iPhone de verdade.
 
 **Funcionalidades sugeridas pela auditoria da Mesa (27/11), em ordem de valor**
-- Julgar o D20 (✓/✗ que o jogador vê) e pedir teste com CD.
+- ~~Julgar o D20 e pedir teste com CD~~ (feito em 29/11).
 - Inimigos de verdade no combate (nome, vida, Proteção; dano neles; nome na ordem).
 - Efeitos que duram rodadas (Vulnerável, Indefeso, Rigidez, Injustiça, marca da Humilhação), que somem sozinhos.
 - −/+ de PE, Sinergia, Corrupção e Congelamento no card; ações para todos (Frio +1, Descanso — confirmar a regra).
