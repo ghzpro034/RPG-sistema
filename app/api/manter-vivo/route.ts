@@ -10,11 +10,14 @@ export async function GET(request: Request) {
   const chave = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !chave) return Response.json({ ok: false, erro: "Supabase não configurado" }, { status: 500 });
 
+  // o ping de 6 em 6 horas do GitHub também passa por aqui (com ?origem=github), para acordar a API
+  const origem = new URL(request.url).searchParams.get("origem") === "github" ? "github-api" : "vercel-cron";
+
   try {
     const resposta = await fetch(`${url}/rest/v1/rpc/manter_vivo`, {
       method: "POST",
       headers: { apikey: chave, "Content-Type": "application/json" },
-      body: JSON.stringify({ p_origem: "vercel-cron" }),
+      body: JSON.stringify({ p_origem: origem }),
       cache: "no-store",
     });
     // 5xx ou falha de rede: o projeto pode estar pausado; o cron marca a execução como erro

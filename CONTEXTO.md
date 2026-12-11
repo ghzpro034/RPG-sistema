@@ -4,7 +4,7 @@
 > atualize no mesmo commit de qualquer mudança que altere o que está escrito aqui (nova função,
 > migration, decisão de regra, pendência resolvida ou nova).
 >
-> Última atualização: 2026-11-29
+> Última atualização: 2026-12-10
 >
 > Visão completa (histórico, decisões com o porquê, banco, desempenho): [`RELATORIO.md`](RELATORIO.md).
 
@@ -26,7 +26,7 @@ variável de banco `grimorio.rpc` e as configurações em `.claude/launch.json`.
 | Repositório | https://github.com/ghzpro034/RPG-sistema (branch `main`) |
 | Deploy | Vercel, projeto `projetos-fd57/rpg-sistema` — cada push no `main` publica. As funções rodam em São Paulo (`gru1`, no `vercel.json`), perto do banco |
 | Banco, login, imagens, tempo real | Supabase (Postgres + RLS, Auth e-mail/senha, Storage, Realtime) |
-| Keep-alive do Supabase | **Vercel Cron diário** (`vercel.json` → `app/api/manter-vivo`) e, de reserva, `.github/workflows/keepalive.yml` a cada 3 dias (secrets `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY`). Os dois chamam a RPC `manter_vivo`, que grava na tabela `batimentos`. Com `CRON_SECRET` na Vercel (já criada), a rota só aceita o cron |
+| Keep-alive (ping) | **GitHub Actions a cada 6 horas** (`.github/workflows/keepalive.yml`, decidido em 10/12): chama a RPC `manter_vivo` direto no Supabase, depois `/api/manter-vivo?origem=github` no site (acorda a função da Vercel) e religa o próprio agendamento (o GitHub desliga agendamentos de repositório público após 60 dias sem commits). Secrets do GitHub: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` e `CRON_SECRET` (o mesmo da Vercel; sem ele, o passo da API só abre `/entrar`). De reserva, o **Vercel Cron diário** (`vercel.json`; no plano grátis só pode ser diário). `manter_vivo` grava em `batimentos` (coluna `origem`: `github`, `github-api` ou `vercel-cron`). Com `CRON_SECRET`, a rota só aceita quem manda o segredo |
 | Variáveis locais | `.env.local` (fora do git); modelo em `.env.example` |
 
 Segredos nunca entram no repositório nem no front: só a URL e a **publishable key** vão para o navegador.
@@ -229,6 +229,10 @@ o D20 com ✓/✗ e pede testes com CD visível ou secreta.
 "sem permissão" e isso não contou como uso. O batimento precisa ser uma operação que dá certo (hoje, uma escrita).
 `CRON_SECRET` já está criada na Vercel (Production).
 
+**Queda (12/2026):** o projeto do Supabase saiu do ar entre 2 e 4/12 (o endereço deixou de existir no DNS) mesmo com
+o batimento de 2/12 dando certo, então não foi a pausa por 7 dias sem uso; o mestre restaurou pelo painel em 10/12.
+O ping passou a ser de 6 em 6 horas. Se o keep-alive do GitHub falhar com `Could not resolve host`, abra o painel do Supabase.
+
 **Lição (24/11):** com a 16.4.3, o Next.js passou a parar o build com `SecurityFatalError` (avisos de segurança) e o
 deploy da Vercel falhou. Atualizado para 16.4.6. Se um deploy falhar do nada, rode `npm run build` local e procure esse erro.
 
@@ -285,7 +289,6 @@ deploy da Vercel falhou. Atualizado para 16.4.6. Se um deploy falhar do nada, ro
 - Tipos gerados do banco (`lib/tipos.ts`) — precisa do token do Supabase CLI.
 - "Esqueci a senha" (hoje o mestre redefine pelo painel do Supabase).
 - Remoção de item ao vivo: o jogador com a ficha aberta só vê ao voltar para a aba ou recarregar.
-- Keep-alive do GitHub: ele desliga workflows agendados após 60 dias sem commits (o Vercel Cron não tem esse limite).
 - Opcional: domínio melhor na Vercel (e atualizar a Site URL no Supabase depois).
 
 ## Como o trabalho anda

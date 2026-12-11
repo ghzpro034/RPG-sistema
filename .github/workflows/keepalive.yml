@@ -1,17 +1,26 @@
-# Evita que o Supabase grátis pause depois de 7 dias sem uso. É a reserva: o batimento principal é o
-# Vercel Cron diário (app/api/manter-vivo). Os dois chamam a função manter_vivo, que faz uma escrita de verdade.
-# (A consulta antiga só recebia "sem permissão" e não contou como uso: o projeto pausou em novembro.)
-# Precisa dos secrets SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY (Settings → Secrets and variables → Actions).
+# Ping recorrente: mantém o Supabase grátis acordado (ele pausa depois de 7 dias sem uso) e a API da Vercel
+# aquecida. Roda a cada 6 horas; o Vercel Cron (app/api/manter-vivo) continua de reserva, uma vez por dia
+# (no plano grátis da Vercel, o cron só pode ser diário).
+#   1. Banco: chama a função manter_vivo direto no Supabase, que faz uma escrita de verdade.
+#      (A consulta antiga só recebia "sem permissão" e não contou como uso: o projeto pausou em novembro.)
+#   2. API: chama /api/manter-vivo no site, que acorda a função da Vercel e faz outra escrita no banco por ela.
+#   3. Mantém este agendamento ligado: o GitHub desliga agendamentos de repositório público após 60 dias sem commits.
+# Secrets (Settings → Secrets and variables → Actions → Repository secrets):
+#   SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY (obrigatórios) e CRON_SECRET (o mesmo valor da Vercel; sem ele,
+#   o passo 2 só abre a página de entrada, sem passar pela API).
 name: keepalive
 on:
   schedule:
-    - cron: "0 12 */3 * *" # a cada 3 dias, 9h em Brasília
+    - cron: "17 */6 * * *" # a cada 6 horas (fora da hora cheia, quando o GitHub atrasa menos)
   workflow_dispatch:
+permissions:
+  actions: write # para o passo 3
+  contents: read
 jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - name: Consulta o banco do Supabase
+      - name: Banco (Supabase)
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
@@ -27,11 +36,44 @@ jobs:
             https://*) ;;
             *) echo "::error::SUPABASE_URL precisa começar com https:// (ex.: https://xxxx.supabase.co)"; exit 1 ;;
           esac
-          codigo=$(curl -sS -o /dev/null -w "%{http_code}" -X POST \
-            "$url/rest/v1/rpc/manter_vivo" \
-            -H "apikey: $chave" -H "Content-Type: application/json" \
-            -d '{"p_origem":"github"}' || echo 000)
-          echo "Supabase respondeu $codigo"
-          if [ "$codigo" -ge 200 ] && [ "$codigo" -lt 300 ]; then exit 0; fi
-          echo "::error::O batimento não funcionou ($codigo). Se for 000 ou 5xx, o projeto pode estar pausado: restaure em supabase.com/dashboard."
+          # até 3 tentativas, para uma falha de rede passageira não marcar erro
+          for tentativa in 1 2 3; do
+            codigo=$(curl -sS -m 30 -o /dev/null -w "%{http_code}" -X POST \
+              "$url/rest/v1/rpc/manter_vivo" \
+              -H "apikey: $chave" -H "Content-Type: application/json" \
+              -d '{"p_origem":"github"}' || true)
+            echo "Tentativa $tentativa: Supabase respondeu ${codigo:-000}"
+            case "$codigo" in 2??) exit 0 ;; esac
+            sleep 20
+          done
+          echo "::error::O batimento não funcionou (${codigo:-000}). Se for 000 ou 5xx, o projeto pode estar pausado: restaure em supabase.com/dashboard."
           exit 1
+
+      - name: API (Vercel)
+        if: always()
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SITE: ${{ vars.SITE_URL || 'https://rpg-sistema-three.vercel.app' }}
+        run: |
+          segredo=$(printf '%s' "$CRON_SECRET" | tr -d '[:space:]')
+          if [ -z "$segredo" ]; then
+            echo "::warning::Sem o secret CRON_SECRET: só abro a página de entrada. Copie o valor da Vercel para os secrets do GitHub para o ping passar pela API."
+            codigo=$(curl -sS -m 60 -o /dev/null -w "%{http_code}" -L "$SITE/entrar" || true)
+          else
+            codigo=$(curl -sS -m 60 -o /dev/null -w "%{http_code}" \
+              -H "Authorization: Bearer $segredo" "$SITE/api/manter-vivo?origem=github" || true)
+          fi
+          echo "Site respondeu ${codigo:-000}"
+          case "$codigo" in
+            2??) exit 0 ;;
+            401) echo "::error::A API recusou o CRON_SECRET: confira se o secret do GitHub tem o mesmo valor da Vercel." ;;
+            502) echo "::error::A API respondeu, mas o Supabase não (projeto pausado?)." ;;
+            *) echo "::error::O site não respondeu como esperado (${codigo:-000})." ;;
+          esac
+          exit 1
+
+      - name: Manter o agendamento ligado
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/keepalive.yml/enable" && echo "Agendamento confirmado"
