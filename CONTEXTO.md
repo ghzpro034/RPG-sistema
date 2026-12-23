@@ -57,6 +57,13 @@ acesso de um jogador (`lib/supabase/admin.ts`, decidido em 23/12). A senha do Po
   `max-w-6xl`. No topo do mestre, no celular, Painel, Catálogo e Sair viram ícones.
   A Mesa é a única página larga: ela marca `data-largura="ampla"` e o layout (`group/pagina`) alarga o topo e o
   conteúdo para 1600 px; os cards ficam em 3 colunas a partir de `2xl` e o feed ao vivo fica ao lado já no tablet (`md`).
+- **Ficha do jogador no celular (revisão de 23/12, a 320, 360, 375 e 393 px):** a barra presa no topo da ficha
+  (`BarraFixa` em `Ficha.tsx`) mostra a vida e o PE o tempo todo e tem atalhos para a vida, o dado e as cartas (as
+  seções têm `scroll-mt-16` para não ficarem debaixo dela); antes, com um pedido e o combate abertos, o dado ficava a
+  mais de duas telas de rolagem. O lápis à direita abre a edição e, editando, a barra guarda o "Concluir". No celular o
+  bônus do D20 fica no canto do círculo da especialização (ao lado do nome, em duas colunas, ele cortava
+  "CONHECIMENTO" e "ADESTRAMENTO" com "…" a 360 px). Na lista de estados, os que não são o atual ficam em cinza
+  legível, não apagados. O nome do personagem aparece uma vez só no cabeçalho.
 - Interface, código (nomes de funções e variáveis) e comentários **em português**.
 - **Regras e permissões ficam no banco** (RLS, RPC, trigger), nunca só no front.
 
@@ -137,6 +144,9 @@ acesso de um jogador (`lib/supabase/admin.ts`, decidido em 23/12). A senha do Po
   (`animate-revelar`). O resultado só entra nas últimas rolagens quando o dado para. Quem pediu menos movimento no
   aparelho vê o resultado direto (`motion-safe:` e `menosMovimento()`). Na Mesa, rolagens e cartas novas deslizam
   para dentro do feed (`animate-entrar`). As animações ficam no `@theme` de `globals.css`.
+  **O painel do resultado fecha sozinho (23/12):** depois de 12 s, porque no celular ele cobre o fim da tela; o
+  resultado continua nas últimas rolagens. Um D20 que ainda espera o veredito do mestre fica 30 s e, se fechar antes,
+  o painel reabre quando o veredito chega.
 - **Recuperar Foco (`recuperar_foco`):** +2 PE (até o máximo); só Estável; **O Órfão** também quando Ferido; Instável e
   Morrendo não. Aparece na Mesa como ação (`usos_carta.tipo = 'acao'`, custo negativo = ganho). Decidido em 26/11.
 - **Dentes:** moeda principal do RPG.
@@ -265,6 +275,9 @@ deploy da Vercel falhou. Atualizado para 16.4.6. Se um deploy falhar do nada, ro
   senha), usuário repetido (deve recusar sem criar nada), usuário digitado com maiúscula (deve entrar igual), uma conta
   antiga entrando com o e-mail no campo Usuário, `/cadastro` com usuário, ficha nova para quem está no memorial ("Já tem acesso"), a
   tela do jogador sem ficha em `/comecar` e `/cadastro` criando só conta de mestre.
+- A ficha no celular depois da revisão de 23/12 (conferida com um personagem fictício, fora do banco de verdade): os
+  atalhos da barra do topo, o painel do dado fechando sozinho e, principalmente, o painel reabrindo quando o mestre
+  julga um D20 (depende do tempo real, que não deu para simular).
 - A limpeza de imagens (confira se uma imagem trocada some do Storage depois de 1 hora, ao abrir a Mesa como mestre).
 - As imagens guardadas no celular (na segunda abertura da ficha, as imagens aparecem na hora, sem baixar de novo).
 - A Fase A: D100 numa característica, D20 numa especialização (com bônus), Reforçar/Refazer nos dois dados,

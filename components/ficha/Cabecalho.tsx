@@ -126,7 +126,6 @@ export function Cabecalho({ retratoInicial, cartas }: { retratoInicial: string |
 
       <div className="flex min-w-0 flex-col gap-2">
         <div>
-          <p className="text-base text-ouro/80 italic">{p.nome}</p>
           {editando ? (
             <TextoEditavel
               valor={p.nome}
