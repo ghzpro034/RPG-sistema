@@ -30,10 +30,8 @@ export type Personagem = {
   sinergia: number;
   /** quanto dos números da ficha veio de itens equipados e cartas (o banco calcula) */
   bonus_aplicado: BonusFicha;
-  /** espaços do inventário por raridade (Compêndio); só o mestre muda */
-  espacos_comum: number;
-  espacos_incomum: number;
-  espacos_unico: number;
+  /** espaços do inventário: qualquer item ocupa qualquer um; só o mestre muda */
+  espacos: number;
   raca: Raca | null;
   /** moeda do RPG; 0 enquanto a migration da moeda não roda */
   dentes: number;
@@ -140,12 +138,6 @@ export const RARIDADES: { valor: Raridade; nome: string; cor: string; fundo: str
 /** Compêndio: quantas memórias (estrelas ★) uma arma pode ter, pela raridade */
 export const MAX_MEMORIAS: Record<Raridade, number> = { comum: 1, incomum: 3, unico: 5 };
 
-/** a coluna de espaços da ficha para cada raridade */
-export const COLUNA_ESPACOS: Record<Raridade, "espacos_comum" | "espacos_incomum" | "espacos_unico"> = {
-  comum: "espacos_comum",
-  incomum: "espacos_incomum",
-  unico: "espacos_unico",
-};
 
 /** uma memória de arma: nome, descrição e efeito, na ordem em que se desbloqueia */
 export type MemoriaItem = {

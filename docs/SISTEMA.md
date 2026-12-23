@@ -15,7 +15,8 @@
 >
 > **Mudanças pedidas pelo mestre em 23/12** (valem sobre o resumo abaixo): o limite de Ferido pode ser mudado por ficha
 > (seção 5), a Sinergia volta ao Nível Cósmico quando o combate acaba (seção 11) e há três espaços "Equipado" (arma,
-> armadura e acessório): item só muda a ficha equipado; arquétipos e habilidades mudam sozinhos (seções 7 e 12).
+> armadura e acessório): item só muda a ficha equipado; arquétipos e habilidades mudam sozinhos (seções 7 e 12). O
+> inventário é um só, com um total de espaços por ficha: qualquer raridade ocupa qualquer espaço (seção 12).
 
 ---
 
@@ -230,7 +231,8 @@ Carta com citação e efeitos, uma por personagem:
 
 ## 12. Inventário, armas e memórias
 
-- O inventário é medido em **espaços**, separados por raridade: **Comum, Incomum e Único**.
+- O inventário é medido em **espaços**. Os itens têm raridade (**Comum, Incomum ou Único**), mas qualquer um ocupa
+  qualquer espaço.
 - Itens trazem: nome, descrição, quem criou ("Criado por: Lucius Francis"), **dano** (D10, 2D10, D6, D15,
   "+6 de dano de fragmento") ou **bônus** (+6 de Resistência, +3 de Cura).
 - **Memórias de arma:** a arma guarda a história de quem a usou. Ao subir de Nível Cósmico usando a mesma arma,
@@ -240,8 +242,8 @@ Carta com citação e efeitos, uma por personagem:
     para amputar membros de forma eficaz e limpa. +10 de dano em membros".
 - **As estrelas ★ são as memórias da arma (confirmado em 25/11):** uma estrela por memória que a arma comporta;
   acesa quando a memória está desbloqueada.
-- **Espaços (decidido em 25/11):** o Compêndio não diz quantos; cada ficha tem os seus por raridade (padrão 4 Comum,
-  2 Incomum, 1 Único), e o mestre ajusta.
+- **Espaços (decidido em 23/12):** o Compêndio não diz quantos; cada ficha tem um total (padrão 7), e o mestre
+  ajusta.
 
 ## 13. A Língua das Graças
 

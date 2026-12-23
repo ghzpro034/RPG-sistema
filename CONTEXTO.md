@@ -158,9 +158,11 @@ acesso de um jogador (`lib/supabase/admin.ts`, decidido em 23/12). A senha do Po
 - **Recuperar Foco (`recuperar_foco`):** +2 PE (até o máximo); só Estável; **O Órfão** também quando Ferido; Instável e
   Morrendo não. Aparece na Mesa como ação (`usos_carta.tipo = 'acao'`, custo negativo = ganho). Decidido em 26/11.
 - **Dentes:** moeda principal do RPG.
-- **Inventário:** espaços **por raridade e por ficha** (`personagens.espacos_comum|incomum|unico`, padrão 4/2/1;
-  só o mestre muda, decidido em 25/11). Raridades: Comum (branco), Incomum (azul), Único (roxo). Itens iguais empilham
-  no mesmo espaço; `entregar_item` recusa quando a raridade está cheia.
+- **Inventário:** **um só, com um total de espaços por ficha** (`personagens.espacos`, padrão 7; só o mestre muda).
+  Qualquer item ocupa qualquer espaço, não importa a raridade (pedido do mestre, 23/12, no lugar dos espaços por
+  raridade de 25/11: com 6 espaços podem ser os 6 únicos). Raridades: Comum (branco), Incomum (azul), Único (roxo),
+  agora só do item. Itens iguais empilham no mesmo espaço; `entregar_item` recusa item novo com o inventário cheio.
+  Se o mestre baixar o total, nada some. As colunas `espacos_comum|incomum|unico` ficaram no banco, sem uso.
 - **Itens:** nome, raridade, **dano** (`dano`, ex.: "2D10"), bônus (`efeito`, ex.: "+6 de Resistência"), descrição e
   **criador** (`criador`).
 - **Itens equipados e efeitos (pedido do mestre, 23/12):** cada personagem tem **3 espaços "Equipado": arma, armadura
@@ -258,6 +260,7 @@ O usuário roda cada migration no **SQL Editor do Supabase** antes do push do c�
 | `20261223020000_limiar_ferido` | Coluna `limiar_ferido` (só o mestre muda); `recuperar_foco` usa o mesmo limite. Rodar **antes** de publicar o app | sim |
 | `20261223030000_sinergia_do_nivel` | Sinergia acompanha o Nível Cósmico (nasce igual, sobe junto, volta ao encerrar o combate) e acerta as fichas existentes. Rodar **antes** de publicar o app | sim |
 | `20261223040000_itens_equipados` | Espaço do item (arma, armadura, acessório), efeitos em itens e cartas, equipar, soma na ficha e números dos arquétipos. Rodar **antes** de publicar o app | sim |
+| `20261223050000_inventario_unico` | Coluna `espacos` (total; só o mestre muda), que começa com a soma dos três; `entregar_item` conta o total e trava a ficha. Rodar **antes** de publicar o app | sim |
 
 ## Estado atual
 
@@ -317,7 +320,7 @@ deploy da Vercel falhou. Atualizado para 16.4.6. Se um deploy falhar do nada, ro
   aparece para os dois), julgar um D20 livre com ✓/✗ e cancelar um pedido.
 - A Fase D: começar um combate na Mesa, pôr cada um no Grupo A/B, passar a vez (a ficha do jogador mostra
   "É a sua vez!" ao vivo), atirar D8/D6, rolar o dano de uma arma, Recuperar Foco e aplicar dano com Defender.
-- A Fase C: entregar itens até encher uma raridade (deve recusar), mudar os espaços como mestre, escrever as
+- A Fase C: entregar itens até encher o inventário (deve recusar), mudar o total de espaços como mestre, escrever as
   memórias de uma arma no Catálogo e desbloquear na ficha (o texto aparece, a estrela acende).
 - A Fase B: as 19 cartas no Catálogo com arte, dar o 4º arquétipo (deve recusar), "Usar" num trauma (−5 PE) e
   numa carta de Caminho (−Sinergia), o aviso na Mesa ao vivo e o Caminho no cabeçalho.
@@ -335,7 +338,6 @@ deploy da Vercel falhou. Atualizado para 16.4.6. Se um deploy falhar do nada, ro
 - Qualquer conta nova (o `/cadastro` é aberto) lista o nome de todos os perfis (política "ler perfis").
 - O jogador ainda lê, direto pela API, todas as cartas do catálogo do mestre e consegue listar as imagens de itens e
   cartas que não tem (`pode_ver_catalogo`).
-- `entregar_item` não trava a ficha: dois envios no mesmo instante passam do limite de espaços.
 
 **Pedidos do mestre que está testando (23/12)**
 - ~~Mudar os limites de Estável, Ferido e Instável~~ (feito: Ferido editável; Instável já era; Estável é o que sobra).
@@ -344,6 +346,7 @@ deploy da Vercel falhou. Atualizado para 16.4.6. Se um deploy falhar do nada, ro
 - ~~Itens, arquétipos e habilidade única alterando atributos sozinhos~~ (feito: ver "Itens equipados e efeitos").
   Depois de publicado, o mestre preenche no Catálogo o espaço e os efeitos de
   cada item, e **tira da ficha o que já tinha somado à mão**, para não contar duas vezes.
+- ~~Um inventário só, editando apenas quantos espaços tem~~ (feito: ver "Inventário").
 
 **Dependem do mestre / da mesa**
 - Se o RPG tiver um símbolo oficial diferente do sigilo das cartas: trocar `scripts/icone-origem.svg` e `components/Sigilo.tsx`
@@ -351,7 +354,7 @@ deploy da Vercel falhou. Atualizado para 16.4.6. Se um deploy falhar do nada, ro
 - Artes: retratos, imagens dos itens e das cartas que não são do Compêndio (o mestre sobe pelo Catálogo e por "Trocar foto").
 - Cadastro do Ivan: cartas Agraciado (habilidade única) e Incerteza Biológica (Caminho da Revolta, I, 1 Sinergia);
   itens Arma de Pressão (Comum, D10, criada por Lucius Francis) e Ossos Pequenos (+6 de dano de fragmento).
-- Conferir os espaços de cada ficha (começam em 4 Comum / 2 Incomum / 1 Único) e escrever as memórias das armas
+- Conferir o total de espaços de cada ficha (começa em 7) e escrever as memórias das armas
   (ex.: Corte Seco do Baku). O Cuidador, O Órfão e Abandono já vêm do Compêndio.
 - Habilidades de Caminho que faltam texto (Proteção de Placebo) e os efeitos do Destinatário.
 
