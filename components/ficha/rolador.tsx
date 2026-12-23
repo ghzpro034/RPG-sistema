@@ -2,7 +2,7 @@
 
 import { Dices, RotateCcw, X } from "lucide-react";
 import { cn } from "cn";
-import { createContext, use, useCallback, useEffect, useMemo, useState } from "react";
+import { createContext, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useFicha } from "@/components/ficha/contexto";
 import { Button } from "@/components/ui/button";
@@ -59,6 +59,12 @@ function menosMovimento() {
 
 const esperar = (ms: number) => new Promise((pronto) => setTimeout(pronto, ms));
 
+// O painel do resultado some sozinho: no celular ele cobre o fim da tela, e o resultado continua nas últimas
+// rolagens. Um D20 que ainda espera o veredito do mestre fica mais tempo e volta quando o veredito chega.
+const PAINEL_ABERTO = 12_000;
+const PAINEL_ESPERANDO_MESTRE = 30_000;
+const esperaVeredito = (r: Rolagem | null) => r?.dado === "d20" && r.veredito === null;
+
 // O dado é rolado no banco (RPC); aqui só pedimos e mostramos.
 export function RoladorProvider({ campanhaAtual, children }: { campanhaAtual: string; children: React.ReactNode }) {
   const { personagem, sincronizar } = useFicha();
@@ -68,6 +74,8 @@ export function RoladorProvider({ campanhaAtual, children }: { campanhaAtual: st
   const [girando, setGirando] = useState<{ faces: number } | null>(null);
   const [ultima, setUltima] = useState<Rolagem | null>(null);
   const [historico, setHistorico] = useState<Rolagem[]>([]);
+  // a rolagem cujo painel fechou antes de o mestre julgar: quando o veredito chegar, o painel reabre
+  const fechadaSemVeredito = useRef<string | null>(null);
 
   useEffect(() => {
     let ativo = true;
@@ -89,7 +97,10 @@ export function RoladorProvider({ campanhaAtual, children }: { campanhaAtual: st
           if (payload.eventType === "DELETE") return;
           const rolagem = payload.new as Rolagem;
           setHistorico((lista) => mesclar(lista, rolagem));
-          setUltima((atual) => (atual?.id === rolagem.id ? rolagem : atual));
+          if (fechadaSemVeredito.current === rolagem.id && rolagem.veredito !== null) {
+            fechadaSemVeredito.current = null;
+            setUltima(rolagem);
+          } else setUltima((atual) => (atual?.id === rolagem.id ? rolagem : atual));
         },
       )
       .subscribe();
@@ -106,6 +117,7 @@ export function RoladorProvider({ campanhaAtual, children }: { campanhaAtual: st
         return;
       }
       const rolagem = data as Rolagem;
+      fechadaSemVeredito.current = null;
       setUltima(rolagem);
       setHistorico((lista) => mesclar(lista, rolagem));
       await sincronizar();
@@ -187,6 +199,18 @@ export function RoladorProvider({ campanhaAtual, children }: { campanhaAtual: st
     await comDado(faces, () => supabase.rpc("refazer", { p_rolagem_id: ultima.id }));
   }, [supabase, ultima, comDado]);
 
+  const fechar = useCallback(() => {
+    if (esperaVeredito(ultima)) fechadaSemVeredito.current = ultima!.id;
+    setUltima(null);
+  }, [ultima]);
+
+  // fecha sozinho; cada resultado novo (ou veredito que chega) recomeça a contagem
+  useEffect(() => {
+    if (!ultima || rolando) return;
+    const relogio = setTimeout(fechar, esperaVeredito(ultima) ? PAINEL_ESPERANDO_MESTRE : PAINEL_ABERTO);
+    return () => clearTimeout(relogio);
+  }, [ultima, rolando, fechar]);
+
   return (
     <RoladorContexto
       value={{
@@ -203,7 +227,7 @@ export function RoladorProvider({ campanhaAtual, children }: { campanhaAtual: st
         recuperarFoco,
         responderPedido,
         refazer,
-        fechar: () => setUltima(null),
+        fechar,
       }}
     >
       {children}

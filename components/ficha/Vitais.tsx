@@ -23,7 +23,7 @@ function Rotulo({ children, className }: { children: React.ReactNode; className?
 }
 
 // Coluna da esquerda da ficha: vida, estado, corrupção e congelado.
-export function Vitais() {
+export function Vitais({ id }: { id?: string }) {
   const { personagem: p, editando, travado, salvarDepois, morto, souMestre } = useFicha();
   const estado = estadoDe(p.vida, p.vida_max, p.limiar_instavel);
   // limites do estado e do frio: só o mestre mexe
@@ -34,7 +34,7 @@ export function Vitais() {
   const congelou = congelado > p.limite_congelado;
 
   return (
-    <section className="grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2">
+    <section id={id} className="grid scroll-mt-16 grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2">
       {/* Vida: − e + sempre à mão, é o que mais muda durante a sessão */}
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-3">
@@ -113,17 +113,20 @@ export function Vitais() {
       {/* Estados, com o atual em destaque e o que ele impõe */}
       <div className="flex flex-col gap-2">
         <ul className="flex flex-col gap-1.5" aria-label="Estados">
-          {LEGENDA.map(({ estado: e, limite }) => (
-            <li
-              key={e}
-              className={cn("flex items-center gap-3 transition-opacity", e === estado ? "opacity-100" : "opacity-35")}
-              aria-current={e === estado ? "true" : undefined}
-            >
-              <Flag className={cn("size-6 fill-current", corDoEstado[e])} aria-hidden />
-              <span className={cn("w-28 font-heading text-lg", corDoEstado[e])}>{e}</span>
-              <span className="text-base text-muted-foreground">{limite(p)}</span>
-            </li>
-          ))}
+          {/* o estado atual fica na cor dele; os outros em cinza legível (apagados a 35% não dava para ler no
+              celular, principalmente o vermelho escuro de Morrendo) */}
+          {LEGENDA.map(({ estado: e, limite }) => {
+            const atual = e === estado;
+            return (
+              <li key={e} className="flex items-center gap-3" aria-current={atual ? "true" : undefined}>
+                <Flag className={cn("size-6 fill-current", corDoEstado[e], !atual && "opacity-60")} aria-hidden />
+                <span className={cn("w-28 font-heading text-lg", atual ? corDoEstado[e] : "text-muted-foreground")}>
+                  {e}
+                </span>
+                <span className={cn("text-base", atual ? "text-foreground" : "text-muted-foreground")}>{limite(p)}</span>
+              </li>
+            );
+          })}
         </ul>
         {/* o limiar de Instável é de cada ficha; só o mestre muda */}
         {editaLimites && (

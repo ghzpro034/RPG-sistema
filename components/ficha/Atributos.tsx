@@ -18,6 +18,7 @@ const GRUPOS: { grupo: Grupo; titulo: string; texto: string; circulo: string; bo
 ];
 
 const limitar = (n: number, min: number, max: number) => Math.max(min, Math.min(max, Math.round(n)));
+const textoDoBonus = (bonus: number) => (bonus > 0 ? `+${bonus}` : `−${Math.abs(bonus)}`);
 
 // O PE no losango dourado, ao lado da rolagem, como na ficha do Canva.
 function LosangoPE() {
@@ -80,7 +81,7 @@ function CampoNumero({
   );
 }
 
-export function Atributos({ inicial }: { inicial: Atributo[] }) {
+export function Atributos({ inicial, id }: { inicial: Atributo[]; id?: string }) {
   const { personagem, editando, travado, setStatus, morto, salvar } = useFicha();
   const { rolarD100, rolarD20, rolando, reforcar } = useRolador();
   const supabase = useMemo(() => createClient(), []);
@@ -138,7 +139,7 @@ export function Atributos({ inicial }: { inicial: Atributo[] }) {
   }
 
   return (
-    <section className="flex flex-col gap-4">
+    <section id={id} className="flex scroll-mt-16 flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-2xl tracking-wide">
@@ -222,20 +223,29 @@ export function Atributos({ inicial }: { inicial: Atributo[] }) {
                         aria-label={`Rolar D20 em ${a.nome} (${a.valor}${a.bonus ? `, bônus ${a.bonus}` : ""})`}
                         className="flex min-h-11 w-full min-w-0 items-center gap-2 rounded-lg px-1 text-left transition-colors hover:bg-secondary active:bg-accent disabled:hover:bg-transparent sm:-mx-2 sm:gap-3 sm:px-2"
                       >
-                        <span
-                          className={cn(
-                            "flex size-8 shrink-0 items-center justify-center rounded-full border-2 font-heading text-sm font-bold tabular-nums sm:size-9",
-                            borda,
+                        <span className="relative shrink-0">
+                          <span
+                            className={cn(
+                              "flex size-8 items-center justify-center rounded-full border-2 font-heading text-sm font-bold tabular-nums sm:size-9",
+                              borda,
+                            )}
+                          >
+                            {a.valor}
+                          </span>
+                          {/* no celular o bônus vai no canto do círculo: ao lado do nome, em duas colunas, ele
+                              cortava "CONHECIMENTO" e "ADESTRAMENTO" com "…" */}
+                          {a.bonus !== 0 && (
+                            <span className="absolute -top-2 -right-2 rounded-full bg-background px-0.5 font-heading text-sm leading-none text-ouro tabular-nums sm:hidden">
+                              {textoDoBonus(a.bonus)}
+                            </span>
                           )}
-                        >
-                          {a.valor}
                         </span>
-                        <span className="truncate font-rotulo text-[0.8rem] uppercase min-[400px]:text-sm sm:text-base sm:tracking-wide">
+                        <span className="truncate font-rotulo text-sm uppercase sm:text-base sm:tracking-wide">
                           {a.nome}
                         </span>
                         {a.bonus !== 0 && (
-                          <span className="shrink-0 font-heading text-xs text-ouro tabular-nums">
-                            {a.bonus > 0 ? `+${a.bonus}` : `−${Math.abs(a.bonus)}`}
+                          <span className="hidden shrink-0 font-heading text-sm text-ouro tabular-nums sm:inline">
+                            {textoDoBonus(a.bonus)}
                           </span>
                         )}
                       </button>
