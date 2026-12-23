@@ -215,7 +215,7 @@ O usuário roda cada migration no **SQL Editor do Supabase** antes do push do c�
 | `20261128000000_sistema_fase_d` | Combate: grupos A/B, estado do combate na mesa (rodada, vez) e a sequência no banco, `rolar_tiro`, `rolar_dano`, Refazer do tiro, `recuperar_foco`, `aplicar_dano`; rolagens aceitam tiro e dano | sim |
 | `20261129000000_mesa_correcoes` | Auditoria da Mesa: a vez guarda a pessoa (`combate_vez_de`, `vez_atual`, `marcar_vez`), "Começar" não zera combate em andamento, morte sai do grupo, `ajustar_vida` (−/+ por diferença) | sim |
 | `20261130000000_testes_d20` | Julgar o D20 (`rolagens.veredito`, `julgar_rolagem`) e pedir teste com CD visível ou secreta (`pedidos_teste`, `pedidos_cd_secreta`, `pedir_teste`, `responder_pedido`, `cancelar_pedido`); Refazer recalcula o veredito | sim |
-| `20261223000000_mestre_cria_acesso` | O mestre cria o acesso e a ficha do jogador: `profiles.criado_por` (só o servidor grava; cada um só muda o próprio nome), `criar_ficha_para`; sai a política "criar ficha" e a função `entrar_campanha` | **não** (rodar antes do push) |
+| `20261223000000_mestre_cria_acesso` | O mestre cria o acesso e a ficha do jogador: `profiles.criado_por` (só o servidor grava; cada um só muda o próprio nome), `criar_ficha_para`; sai a política "criar ficha" e a função `entrar_campanha` | sim |
 
 ## Estado atual
 
@@ -235,11 +235,10 @@ e fichas (Grenze Gotisch, Belleza, sigilo, molduras). **Fase D** (combate): grup
 e vista ao vivo na ficha, tiro D8/D6, dano das armas, Defender, Recuperar Foco e aplicar dano com a conta. **Testes (29/11):** o mestre julga
 o D20 com ✓/✗ e pede testes com CD visível ou secreta.
 
-**Em andamento (23/12): o mestre cria o acesso do jogador.** O código está pronto; para ir ao ar faltam, nesta ordem:
-(1) criar `SUPABASE_SECRET_KEY` na Vercel (Production e Preview) e no `.env.local`, com a secret key do Supabase
-(Project Settings → API Keys); (2) rodar a migration `20261223000000_mestre_cria_acesso` no SQL Editor; (3) commit e
-push. Entre o passo 2 e o deploy, o app antigo ainda mostra "entrar com código" e "criar ficha", que passam a dar erro.
-As funcionalidades sugeridas que faltam estão em Pendências.
+**No ar desde 23/12: o mestre cria o acesso do jogador.** A `SUPABASE_SECRET_KEY` está na Vercel e a migration
+`20261223000000_mestre_cria_acesso` foi rodada no mesmo dia. Ainda falta o teste com um mestre logado (lista abaixo).
+Para rodar o app local, a `SUPABASE_SECRET_KEY` também precisa estar no `.env.local` (secret key do Supabase, em
+Project Settings → API Keys). As funcionalidades sugeridas que faltam estão em Pendências.
 
 **Lição (24/11):** o Supabase pausou entre 16 e 19/11 mesmo com o keep-alive antigo, porque a consulta recebia
 "sem permissão" e isso não contou como uso. O batimento precisa ser uma operação que dá certo (hoje, uma escrita).
