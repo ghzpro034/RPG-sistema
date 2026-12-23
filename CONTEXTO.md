@@ -114,7 +114,10 @@ acesso de um jogador (`lib/supabase/admin.ts`, decidido em 23/12). A senha do Po
 - **Reforçar (−1 PE):** declarado antes de rolar; 2 dados (D100 vale o menor, D20 vale o maior).
 - **Refazer (−2 PE):** sem limite enquanto houver PE; repete no mesmo dado e modo.
 - **Estados da vida (`lib/estado.ts`):** Morrendo em 0; Instável abaixo de `limiar_instavel` (de cada ficha); Ferido
-  abaixo de 50% da vida máxima; senão Estável.
+  abaixo de `limiar_ferido`; senão Estável. **O mestre muda o limite de Ferido por ficha** (pedido do mestre, 23/12,
+  no lugar da decisão anterior de Ferido sempre automático): `personagens.limiar_ferido` nulo = abaixo de 50% da vida
+  máxima (acompanha se a vida máxima mudar); com número, vale o número, até "Voltar à metade". Só o mestre muda
+  (gatilho `travar_limiar_ferido`) e o Recuperar Foco usa o mesmo limite.
 - **Congelamento:** passou de `limite_congelado` (de cada ficha), o personagem congela no frio.
 - **Sinergia, Proteção e raça:** Sinergia é um contador da ficha; Proteção é a coluna `defesa`; raça (Errante, Pálido,
   Sanguíneo) e os limites só o mestre muda.
@@ -237,6 +240,7 @@ O usuário roda cada migration no **SQL Editor do Supabase** antes do push do c�
 | `20261130000000_testes_d20` | Julgar o D20 (`rolagens.veredito`, `julgar_rolagem`) e pedir teste com CD visível ou secreta (`pedidos_teste`, `pedidos_cd_secreta`, `pedir_teste`, `responder_pedido`, `cancelar_pedido`); Refazer recalcula o veredito | sim |
 | `20261223000000_mestre_cria_acesso` | O mestre cria o acesso e a ficha do jogador: `profiles.criado_por` (só o servidor grava; cada um só muda o próprio nome), `criar_ficha_para`; sai a política "criar ficha" e a função `entrar_campanha` | sim |
 | `20261223010000_retrato_e_memorias` | Só o mestre muda o retrato (gatilho próprio `travar_retrato`); o jogador lê só os itens do inventário dele e só as memórias desbloqueadas | sim |
+| `20261223020000_limiar_ferido` | Coluna `limiar_ferido` (só o mestre muda); `recuperar_foco` usa o mesmo limite. Rodar **antes** de publicar o app | sim |
 
 ## Estado atual
 
@@ -315,6 +319,15 @@ deploy da Vercel falhou. Atualizado para 16.4.6. Se um deploy falhar do nada, ro
 - O jogador ainda lê, direto pela API, todas as cartas do catálogo do mestre e consegue listar as imagens de itens e
   cartas que não tem (`pode_ver_catalogo`).
 - `entregar_item` não trava a ficha: dois envios no mesmo instante passam do limite de espaços.
+
+**Pedidos do mestre que está testando (23/12)**
+- ~~Mudar os limites de Estável, Ferido e Instável~~ (feito: Ferido editável; Instável já era; Estável é o que sobra).
+- **Sinergia ligada ao Nível Cósmico:** a ficha começa com Sinergia igual ao nível, subir de nível soma 1, ganhos e
+  gastos mexem no mesmo número ("não tratar como duas coisas separadas"). Falta o mestre dizer **quando** ela volta ao
+  valor do nível (cada combate, cada sessão ou só quando mandar). Sugestão ainda não decidida: só o mestre mudar o nível.
+- **Itens, arquétipos e habilidade única alterando atributos sozinhos** (Proteção, PE máx., bônus de D20, característica):
+  o mestre preenche o efeito em campos (o app não interpreta o texto); efeito com condição segue só como texto. Falta o
+  mestre dizer se armadura e escudo valem por estar no inventário ou precisam ser equipados.
 
 **Dependem do mestre / da mesa**
 - Se o RPG tiver um símbolo oficial diferente do sigilo das cartas: trocar `scripts/icone-origem.svg` e `components/Sigilo.tsx`

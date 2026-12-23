@@ -16,6 +16,7 @@ export type CardPersonagem = Pick<
   | "congelado"
   | "retrato_path"
   | "limiar_instavel"
+  | "limiar_ferido"
   | "limite_congelado"
   | "sinergia"
 > & { jogador: string; retratoUrl: string | null; itens: number };
@@ -77,7 +78,7 @@ export async function carregarMesa(campanhaId: string, mestreId: string, outrasM
       supabase
         .from("mesa_personagens")
         .select(
-          "personagens!inner(id, dono_id, nome, vida, vida_max, pe, pe_max, corrupcao, defesa, congelado, retrato_path, limiar_instavel, limite_congelado, sinergia, profiles(nome), inventario(count))",
+          "personagens!inner(id, dono_id, nome, vida, vida_max, pe, pe_max, corrupcao, defesa, congelado, retrato_path, limiar_instavel, limiar_ferido, limite_congelado, sinergia, profiles(nome), inventario(count))",
         )
         .eq("campanha_id", campanhaId)
         .is("personagens.morto_em", null),

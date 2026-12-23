@@ -1,17 +1,18 @@
 export type Estado = "Estável" | "Ferido" | "Instável" | "Morrendo";
 
 // Derivado da vida, nunca salvo (Compêndio): 0 Morrendo; abaixo do limiar da ficha Instável;
-// abaixo de 50% da vida máxima Ferido; senão Estável.
-export function estadoDe(vida: number, vidaMax: number, limiarInstavel: number): Estado {
+// abaixo do limite de Ferido (50% da vida máxima, ou o que o mestre pôs na ficha) Ferido; senão Estável.
+export function estadoDe(vida: number, vidaMax: number, limiarInstavel: number, limiarFerido: number | null): Estado {
   if (vida <= 0) return "Morrendo";
   if (vida < limiarInstavel) return "Instável";
-  if (vida < metadeDaVida(vidaMax)) return "Ferido";
+  if (vida < limiteDeFerido(vidaMax, limiarFerido)) return "Ferido";
   return "Estável";
 }
 
-// "abaixo de 50%" em número inteiro: com 25 de vida, Ferido é 12 ou menos (menos de 13)
-export function metadeDaVida(vidaMax: number) {
-  return Math.ceil(vidaMax / 2);
+// Ferido é "menos que" este número. Sem um número na ficha vale o "abaixo de 50%" em inteiro: com 25 de vida,
+// Ferido é 12 ou menos (menos de 13). O banco usa a mesma conta em recuperar_foco.
+export function limiteDeFerido(vidaMax: number, limiarFerido: number | null) {
+  return limiarFerido ?? Math.ceil(vidaMax / 2);
 }
 
 export const corDoEstado: Record<Estado, string> = {

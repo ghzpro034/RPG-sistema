@@ -82,7 +82,7 @@ function BarraFixa() {
       </div>
     );
   }
-  const estado = estadoDe(personagem.vida, personagem.vida_max, personagem.limiar_instavel);
+  const estado = estadoDe(personagem.vida, personagem.vida_max, personagem.limiar_instavel, personagem.limiar_ferido);
   return (
     <div className="sticky top-0 z-10 -mx-4 flex items-center gap-2 border-b border-border/60 bg-background/90 px-4 py-1 backdrop-blur sm:py-2">
       {editando ? (
