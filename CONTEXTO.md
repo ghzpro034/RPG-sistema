@@ -25,7 +25,7 @@ variável de banco `grimorio.rpc` e as configurações em `.claude/launch.json`.
 | Site no ar | https://rpg-sistema-three.vercel.app |
 | Repositório | https://github.com/ghzpro034/RPG-sistema (branch `main`) |
 | Deploy | Vercel, projeto `projetos-fd57/rpg-sistema` — cada push no `main` publica. As funções rodam em São Paulo (`gru1`, no `vercel.json`), perto do banco |
-| Banco, login, imagens, tempo real | Supabase (Postgres + RLS, Auth e-mail/senha, Storage, Realtime) |
+| Banco, login, imagens, tempo real | Supabase (Postgres + RLS, Auth com usuário e senha, Storage, Realtime) |
 | Keep-alive (ping) | **GitHub Actions a cada 6 horas** (`.github/workflows/keepalive.yml`, decidido em 10/12): chama a RPC `manter_vivo` direto no Supabase, depois `/api/manter-vivo?origem=github` no site (acorda a função da Vercel) e religa o próprio agendamento (o GitHub desliga agendamentos de repositório público após 60 dias sem commits). Secrets do GitHub: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` e `CRON_SECRET` (o mesmo da Vercel; sem ele, o passo da API só abre `/entrar`). De reserva, o **Vercel Cron diário** (`vercel.json`; no plano grátis só pode ser diário). `manter_vivo` grava em `batimentos` (coluna `origem`: `github`, `github-api` ou `vercel-cron`). Com `CRON_SECRET`, a rota só aceita quem manda o segredo |
 | Variáveis locais | `.env.local` (fora do git); modelo em `.env.example` |
 
@@ -79,7 +79,7 @@ acesso de um jogador (`lib/supabase/admin.ts`, decidido em 23/12). A senha do Po
   Novas telas devem usar esses componentes em vez de texto solto.
 - `lib/` — `sessao.ts` (usuário, mesa aberta, papel), `ficha.ts`, `mesa.ts`, `conteudo.ts`
   (cartas/inventário/graças/catálogo + URLs assinadas), `imagem.ts` (compressão, envio e limpeza),
-  `ficha-tipos.ts` (tipos e constantes), `estado.ts` (Estável/Ferido/Instável/Morrendo e o efeito de cada um), `supabase/` (clientes; `admin.ts` é o da secret key, só no servidor;
+  `ficha-tipos.ts` (tipos e constantes), `usuario.ts` (regra do nome de usuário e o e-mail interno de cada um), `estado.ts` (Estável/Ferido/Instável/Morrendo e o efeito de cada um), `supabase/` (clientes; `admin.ts` é o da secret key, só no servidor;
   `nomeCanal()` gera nomes únicos de canal Realtime).
 - `supabase/migrations/` — esquema em ordem (tabela abaixo). `supabase/diagnosticos/imagens.sql` é só leitura.
 - `public/` — `sw.js` (service worker: mostra `offline.html` sem internet e guarda as imagens do RPG), `icones/`,
@@ -155,15 +155,24 @@ acesso de um jogador (`lib/supabase/admin.ts`, decidido em 23/12). A senha do Po
 ## Decisões de funcionamento
 
 - **Quem cria o acesso do jogador é o mestre (decidido em 23/12):** a ficha nasce primeiro, pelas mãos do mestre, e
-  depois ele passa o acesso para o jogador. Na Mesa, "Novo jogador" pede nome do personagem, nome do jogador, e-mail e
-  senha: o servidor cria a conta com a secret key (`criarAcessoDoJogador` em `app/actions.ts`, sem e-mail de
-  confirmação), grava em `profiles.criado_por` qual mestre criou e chama `criar_ficha_para` com a sessão do mestre (é o
+  depois ele passa o acesso para o jogador. Na Mesa, "Novo jogador" pede nome do personagem, nome do jogador, usuário e
+  senha: o servidor cria a conta com a secret key (`criarAcessoDoJogador` em `app/actions.ts`, já confirmada),
+  grava em `profiles.criado_por` qual mestre criou e chama `criar_ficha_para` com a sessão do mestre (é o
   banco que confere se ele é o mestre da mesa). Se a ficha não nascer, a conta é apagada. A senha aparece uma vez, para
   copiar e passar ao jogador. Quem já tem acesso e ficou sem ficha (personagem no memorial) ganha só a ficha nova, na
   aba "Já tem acesso". O jogador **não** cria a própria ficha (não há política de insert em `personagens`) nem entra
   por código de convite (`entrar_campanha` foi apagada; a coluna `campanhas.codigo_convite` ficou no banco, sem uso).
   `/cadastro` é só para quem vai mestrar: conta criada ali só cria mesa. O jogador sem ficha vê em `/comecar` o aviso
   de que o mestre vai criar a ficha.
+- **Login por usuário e senha, sem e-mail (decidido em 23/12):** ninguém digita e-mail. O Supabase Auth só conhece
+  e-mail, então cada usuário vira um e-mail interno que ninguém vê e que nunca recebe mensagem
+  (`baku` → `baku@usuario.asilentmachine.invalid`; a regra fica em `lib/usuario.ts`). Usuário: de 3 a 20 letras
+  minúsculas ou números, com ponto, hífen e _ só no meio; maiúsculas viram minúsculas. Não pode repetir (é o Auth que
+  recusa o e-mail interno repetido). Vale para o jogador ("Novo jogador") e para o mestre (`/cadastro`). **As contas
+  antigas, criadas com e-mail, continuam entrando:** quem digita um "@" no campo Usuário é tratado como e-mail. O
+  "Confirm email" do Supabase precisa ficar **desligado** (o e-mail interno não recebe a confirmação). No painel do
+  Supabase (Authentication → Users), o usuário aparece como esse e-mail interno. Sem e-mail não há "esqueci a senha"
+  por mensagem: quem redefine é o mestre.
 - **Várias mesas:** o mestre pode ter várias. Cada jogador tem **um** personagem vivo, e a mesma ficha pode estar
   em várias mesas ao mesmo tempo (`mesa_personagens`); `personagens.campanha_id` é só a mesa de origem.
   A mesa aberta fica no cookie `grimorio_mesa` e o papel (mestre/player) vale para ela.
@@ -175,7 +184,7 @@ acesso de um jogador (`lib/supabase/admin.ts`, decidido em 23/12). A senha do Po
 - **Artes das cartas (decidido em 25/11):** ficam **embutidas no app** em `public/cartas/` (públicas, como qualquer
   arquivo do site). A coluna `cartas.arte` aponta para o arquivo; uma imagem enviada pelo mestre fica no lugar dela.
 - **Morte:** o mestre registra (`matar_personagem`, epitáfio opcional); a ficha vai para o memorial, fica só
-  leitura e pode voltar (`reviver_personagem`). O jogador sai das mesas e, para voltar, o mestre cria a próxima ficha dele ("Novo jogador" → "Já tem acesso"; o e-mail e a senha são os mesmos).
+  leitura e pode voltar (`reviver_personagem`). O jogador sai das mesas e, para voltar, o mestre cria a próxima ficha dele ("Novo jogador" → "Já tem acesso"; o usuário e a senha são os mesmos).
 - **Imagens:** só o mestre envia, troca e apaga (retratos, itens, cartas); jogadores só veem. Tudo vira WebP
   de ~150 KB / 800 px no navegador. Bucket privado `imagens`, URLs assinadas de 7 dias.
   O `sw.js` guarda cada imagem no aparelho pelo caminho, sem o token (até 300; cada envio tem nome novo,
@@ -252,8 +261,9 @@ O ping passou a ser de 6 em 6 horas. Se o keep-alive do GitHub falhar com `Could
 deploy da Vercel falhou. Atualizado para 16.4.6. Se um deploy falhar do nada, rode `npm run build` local e procure esse erro.
 
 **Ainda não testado logado:**
-- O acesso criado pelo mestre: "Novo jogador" na Mesa (a ficha aparece na mesa e o jogador entra com o e-mail e a
-  senha), e-mail repetido (deve recusar sem criar nada), ficha nova para quem está no memorial ("Já tem acesso"), a
+- O acesso criado pelo mestre: "Novo jogador" na Mesa (a ficha aparece na mesa e o jogador entra com o usuário e a
+  senha), usuário repetido (deve recusar sem criar nada), usuário digitado com maiúscula (deve entrar igual), uma conta
+  antiga entrando com o e-mail no campo Usuário, `/cadastro` com usuário, ficha nova para quem está no memorial ("Já tem acesso"), a
   tela do jogador sem ficha em `/comecar` e `/cadastro` criando só conta de mestre.
 - A limpeza de imagens (confira se uma imagem trocada some do Storage depois de 1 hora, ao abrir a Mesa como mestre).
 - As imagens guardadas no celular (na segunda abertura da ficha, as imagens aparecem na hora, sem baixar de novo).
@@ -305,7 +315,8 @@ deploy da Vercel falhou. Atualizado para 16.4.6. Se um deploy falhar do nada, ro
 
 **Técnicas, sem pressa**
 - Tipos gerados do banco (`lib/tipos.ts`) — precisa do token do Supabase CLI.
-- "Esqueci a senha" (hoje o mestre redefine pelo painel do Supabase; com a secret key no servidor, dá para o mestre redefinir a senha do jogador pelo app).
+- Redefinir senha: o login não tem e-mail, então não existe "esqueci a senha" por mensagem. Hoje o mestre redefine pelo painel do Supabase; com a secret key no servidor, dá para ele redefinir a senha do jogador pelo app.
+- Dar um nome de usuário às contas antigas (hoje elas entram com o e-mail no campo Usuário).
 - Remoção de item ao vivo: o jogador com a ficha aberta só vê ao voltar para a aba ou recarregar.
 - Opcional: domínio melhor na Vercel (e atualizar a Site URL no Supabase depois).
 

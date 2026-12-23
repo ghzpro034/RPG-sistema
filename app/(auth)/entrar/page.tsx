@@ -8,11 +8,22 @@ export default function EntrarPage() {
   return (
     <Moldura titulo="Entrar">
       <Formulario acao={entrar} botao="Entrar">
-        <Campo rotulo="E-mail" name="email" type="email" autoComplete="email" required />
+        <Campo
+          rotulo="Usuário"
+          name="usuario"
+          autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          required
+        />
         <Campo rotulo="Senha" name="senha" type="password" autoComplete="current-password" required />
       </Formulario>
       <p className="mt-6 text-center text-base text-muted-foreground">
-        Vai jogar? Use o e-mail e a senha que o mestre passou.
+        Vai jogar? Use o usuário e a senha que o mestre passou.
+      </p>
+      <p className="text-center text-sm text-muted-foreground">
+        Conta antiga, criada com e-mail? Digite o e-mail no lugar do usuário.
       </p>
       <p className="text-center text-base text-muted-foreground">
         Vai mestrar?{" "}

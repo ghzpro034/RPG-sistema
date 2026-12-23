@@ -77,7 +77,7 @@ async function Conteudo() {
           </Formulario>
         </div>
         <p className="border-t border-border pt-5 text-center text-base text-muted-foreground">
-          Vai jogar? Quem cria o acesso e a ficha do jogador é o mestre: peça a ele o seu e-mail e a sua senha.
+          Vai jogar? Quem cria o acesso e a ficha do jogador é o mestre: peça a ele o seu usuário e a sua senha.
         </p>
       </div>
     </Moldura>

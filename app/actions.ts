@@ -7,31 +7,32 @@ import { z } from "zod";
 import { COOKIE_MESA, obterSessao } from "@/lib/sessao";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { emailDoUsuario, emailParaEntrar, normalizarUsuario, problemaNoUsuario } from "@/lib/usuario";
 
 export type EstadoForm = { erro?: string } | undefined;
 
-const credenciais = z.object({
-  email: z.email("E-mail inválido"),
-  senha: z.string().min(6, "A senha precisa ter pelo menos 6 caracteres"),
-});
+const senhaNova = z
+  .string()
+  .min(6, "A senha precisa ter pelo menos 6 caracteres")
+  .max(72, "A senha pode ter no máximo 72 caracteres");
 
+// O login é por usuário e senha; o e-mail que o Auth guarda é interno (lib/usuario.ts) e nunca aparece na tela.
 function traduzirErro(mensagem: string) {
-  if (/invalid login credentials/i.test(mensagem)) return "E-mail ou senha incorretos";
-  if (/already (been )?registered/i.test(mensagem)) return "Esse e-mail já tem uma conta";
-  if (/email not confirmed/i.test(mensagem)) return "Confirme o e-mail antes de entrar";
+  if (/invalid login credentials/i.test(mensagem)) return "Usuário ou senha incorretos";
+  if (/already (been )?registered/i.test(mensagem)) return "Esse usuário já existe: escolha outro";
+  if (/email not confirmed/i.test(mensagem)) return "Esta conta é antiga e o e-mail dela não foi confirmado";
   if (/rate limit/i.test(mensagem)) return "Muitas tentativas. Espere um pouco e tente de novo";
   return mensagem;
 }
 
 export async function entrar(_: EstadoForm, form: FormData): Promise<EstadoForm> {
-  const dados = credenciais.safeParse({ email: form.get("email"), senha: form.get("senha") });
-  if (!dados.success) return { erro: dados.error.issues[0].message };
+  const email = emailParaEntrar(String(form.get("usuario") ?? ""));
+  const senha = String(form.get("senha") ?? "");
+  // um usuário mal escrito não existe: a resposta é a mesma de uma senha errada
+  if (!email || !senha) return { erro: "Usuário ou senha incorretos" };
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({
-    email: dados.data.email,
-    password: dados.data.senha,
-  });
+  const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
   if (error) return { erro: traduzirErro(error.message) };
   redirect("/");
 }
@@ -39,18 +40,22 @@ export async function entrar(_: EstadoForm, form: FormData): Promise<EstadoForm>
 export async function cadastrar(_: EstadoForm, form: FormData): Promise<EstadoForm> {
   const nome = String(form.get("nome") ?? "").trim();
   if (!nome) return { erro: "Diga como quer ser chamado na mesa" };
-  const dados = credenciais.safeParse({ email: form.get("email"), senha: form.get("senha") });
-  if (!dados.success) return { erro: dados.error.issues[0].message };
+  const usuario = normalizarUsuario(String(form.get("usuario") ?? ""));
+  const problema = problemaNoUsuario(usuario);
+  if (problema) return { erro: problema };
+  const senha = senhaNova.safeParse(form.get("senha"));
+  if (!senha.success) return { erro: senha.error.issues[0].message };
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
-    email: dados.data.email,
-    password: dados.data.senha,
+    email: emailDoUsuario(usuario),
+    password: senha.data,
     options: { data: { nome } },
   });
   if (error) return { erro: traduzirErro(error.message) };
   if (!data.session) {
-    return { erro: "Conta criada, mas o Supabase pediu confirmação por e-mail. Desligue o \"Confirm email\" no painel." };
+    // o e-mail interno não recebe mensagem: com a confirmação ligada, ninguém consegue entrar
+    return { erro: "O Supabase pediu confirmação por e-mail, e o login por usuário não usa e-mail. Desligue o \"Confirm email\" no painel." };
   }
   redirect("/comecar");
 }
@@ -86,25 +91,22 @@ export async function trocarMesa(form: FormData) {
 }
 
 const novoAcesso = z.object({
-  jogador: z.string().trim().min(1, "Diga o nome do jogador").max(60, "Nome do jogador muito longo"),
   personagem: z.string().trim().min(1, "Dê um nome ao personagem").max(80, "Nome do personagem muito longo"),
-  email: z.string().trim().pipe(z.email("E-mail inválido")),
-  senha: z
-    .string()
-    .min(6, "A senha precisa ter pelo menos 6 caracteres")
-    .max(72, "A senha pode ter no máximo 72 caracteres"),
+  jogador: z.string().trim().min(1, "Diga o nome do jogador").max(60, "Nome do jogador muito longo"),
+  senha: senhaNova,
 });
 
-export type ResultadoAcesso = { ok: true } | { erro: string };
+// `usuario` volta como ficou gravado (minúsculo, sem espaços): é o que o mestre passa para o jogador
+export type ResultadoAcesso = { ok: true; usuario: string } | { erro: string };
 
-// O mestre cria o acesso (e-mail e senha) e a ficha do jogador de uma vez; depois passa o acesso para ele.
+// O mestre cria o acesso (usuário e senha) e a ficha do jogador de uma vez; depois passa o acesso para ele.
 // A conta nasce com a secret key (lib/supabase/admin.ts); a ficha nasce pela sessão do mestre, e é o banco
 // (criar_ficha_para) que confere se ele é mesmo o mestre da mesa.
 export async function criarAcessoDoJogador(dados: {
   campanhaId: string;
   jogador: string;
   personagem: string;
-  email: string;
+  usuario: string;
   senha: string;
 }): Promise<ResultadoAcesso> {
   const sessao = await obterSessao();
@@ -114,7 +116,11 @@ export async function criarAcessoDoJogador(dados: {
 
   const lido = novoAcesso.safeParse(dados);
   if (!lido.success) return { erro: lido.error.issues[0].message };
-  const { jogador, personagem, email, senha } = lido.data;
+  const { jogador, personagem, senha } = lido.data;
+  const usuario = normalizarUsuario(dados.usuario);
+  const problema = problemaNoUsuario(usuario);
+  if (problema) return { erro: problema };
+  const email = emailDoUsuario(usuario);
 
   const admin = criarClienteAdmin();
   if (!admin) return { erro: "Falta a variável SUPABASE_SECRET_KEY no servidor (na Vercel e no .env.local)" };
@@ -122,7 +128,7 @@ export async function criarAcessoDoJogador(dados: {
   const { data: criado, error: erroConta } = await admin.auth.admin.createUser({
     email,
     password: senha,
-    email_confirm: true, // o jogador entra direto, sem e-mail de confirmação
+    email_confirm: true, // o e-mail é interno e não recebe mensagem: a conta já nasce confirmada
     user_metadata: { nome: jogador },
   });
   if (erroConta || !criado.user) {
@@ -133,7 +139,7 @@ export async function criarAcessoDoJogador(dados: {
   // não pode sobrar acesso sem ficha: se algo falhar daqui para a frente, a conta é apagada
   async function desfazer(mensagem: string): Promise<ResultadoAcesso> {
     const { error } = await admin!.auth.admin.deleteUser(novoId);
-    return { erro: error ? `${mensagem} (e a conta ${email} ficou criada: apague no painel do Supabase)` : mensagem };
+    return { erro: error ? `${mensagem} (e o usuário ${usuario} ficou criado: apague a conta ${email} no painel do Supabase)` : mensagem };
   }
 
   // registra qual mestre criou a conta: é isso que deixa o banco aceitar a ficha logo abaixo
@@ -154,5 +160,5 @@ export async function criarAcessoDoJogador(dados: {
   });
   if (erroFicha) return desfazer(erroFicha.message);
 
-  return { ok: true };
+  return { ok: true, usuario };
 }

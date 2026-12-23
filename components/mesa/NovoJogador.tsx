@@ -12,11 +12,12 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Label } from "@/components/ui/label";
 import type { SemFicha } from "@/lib/mesa";
 import { createClient } from "@/lib/supabase/client";
+import { DICA_DO_USUARIO, USUARIO_MAX, USUARIO_MIN } from "@/lib/usuario";
 
 type Modo = "novo" | "existente";
-type Entregue = { personagem: string; email: string; senha: string };
+type Entregue = { personagem: string; usuario: string; senha: string };
 
-// Quem cria o acesso do jogador é o mestre: a ficha nasce aqui, com o e-mail e a senha, e depois ele passa
+// Quem cria o acesso do jogador é o mestre: a ficha nasce aqui, com o usuário e a senha, e depois ele passa
 // o acesso para o jogador. Quem já tem acesso e ficou sem ficha (o personagem morreu) ganha só a ficha nova.
 export function NovoJogador({ campanhaId, semFicha }: { campanhaId: string; semFicha: SemFicha[] }) {
   const supabase = useMemo(() => createClient(), []);
@@ -25,7 +26,7 @@ export function NovoJogador({ campanhaId, semFicha }: { campanhaId: string; semF
   const [modo, setModo] = useState<Modo>("novo");
   const [jogador, setJogador] = useState("");
   const [personagem, setPersonagem] = useState("");
-  const [email, setEmail] = useState("");
+  const [usuario, setUsuario] = useState("");
   const [senha, setSenha] = useState("");
   const [donoId, setDonoId] = useState("");
   const [erro, setErro] = useState<string | null>(null);
@@ -38,7 +39,7 @@ export function NovoJogador({ campanhaId, semFicha }: { campanhaId: string; semF
     setModo("novo");
     setJogador("");
     setPersonagem("");
-    setEmail("");
+    setUsuario("");
     setSenha("");
     setDonoId("");
     setErro(null);
@@ -49,9 +50,9 @@ export function NovoJogador({ campanhaId, semFicha }: { campanhaId: string; semF
     e.preventDefault();
     setErro(null);
     iniciar(async () => {
-      const resultado = await criarAcessoDoJogador({ campanhaId, jogador, personagem, email, senha });
+      const resultado = await criarAcessoDoJogador({ campanhaId, jogador, personagem, usuario, senha });
       if ("erro" in resultado) return setErro(resultado.erro);
-      setEntregue({ personagem: personagem.trim(), email: email.trim(), senha });
+      setEntregue({ personagem: personagem.trim(), usuario: resultado.usuario, senha });
       router.refresh();
     });
   }
@@ -74,12 +75,12 @@ export function NovoJogador({ campanhaId, semFicha }: { campanhaId: string; semF
 
   async function copiar() {
     if (!entregue) return;
-    const texto = `A Silent Machine\n${window.location.origin}/entrar\nE-mail: ${entregue.email}\nSenha: ${entregue.senha}`;
+    const texto = `A Silent Machine\n${window.location.origin}/entrar\nUsuário: ${entregue.usuario}\nSenha: ${entregue.senha}`;
     try {
       await navigator.clipboard.writeText(texto);
       toast.success("Acesso copiado");
     } catch {
-      toast.error("Não deu para copiar: anote o e-mail e a senha");
+      toast.error("Não deu para copiar: anote o usuário e a senha");
     }
   }
 
@@ -115,7 +116,7 @@ export function NovoJogador({ campanhaId, semFicha }: { campanhaId: string; semF
             <DialogDescription className="text-base">
               {entregue
                 ? "A ficha já está na mesa. Agora passe o acesso para o jogador."
-                : "A ficha nasce aqui, pelas suas mãos. Depois você passa o e-mail e a senha para o jogador."}
+                : "A ficha nasce aqui, pelas suas mãos. Depois você passa o usuário e a senha para o jogador."}
             </DialogDescription>
           </DialogHeader>
 
@@ -127,8 +128,8 @@ export function NovoJogador({ campanhaId, semFicha }: { campanhaId: string; semF
                   <dd className="break-words">{entregue.personagem}</dd>
                 </div>
                 <div>
-                  <dt className="font-rotulo text-xs tracking-[0.2em] text-muted-foreground uppercase">E-mail</dt>
-                  <dd className="font-sans break-all">{entregue.email}</dd>
+                  <dt className="font-rotulo text-xs tracking-[0.2em] text-muted-foreground uppercase">Usuário</dt>
+                  <dd className="font-sans break-all">{entregue.usuario}</dd>
                 </div>
                 <div>
                   <dt className="font-rotulo text-xs tracking-[0.2em] text-muted-foreground uppercase">Senha</dt>
@@ -191,17 +192,22 @@ export function NovoJogador({ campanhaId, semFicha }: { campanhaId: string; semF
                     required
                   />
                   <Campo
-                    rotulo="E-mail do jogador"
-                    name="acesso_email"
-                    type="email"
-                    inputMode="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    rotulo="Usuário do jogador"
+                    name="acesso_usuario"
+                    value={usuario}
+                    onChange={(e) => setUsuario(e.target.value)}
+                    minLength={USUARIO_MIN}
+                    maxLength={USUARIO_MAX}
                     autoComplete="off"
                     autoCapitalize="none"
+                    autoCorrect="off"
                     spellCheck={false}
+                    aria-describedby="acesso_usuario_dica"
                     required
                   />
+                  <p id="acesso_usuario_dica" className="-mt-2 text-sm text-muted-foreground">
+                    {DICA_DO_USUARIO}
+                  </p>
                   {/* campo de texto, e não de senha: o mestre confere o que digitou, e o navegador não oferece
                       guardar a senha do jogador por cima do login do próprio mestre */}
                   <Campo
@@ -250,7 +256,7 @@ export function NovoJogador({ campanhaId, semFicha }: { campanhaId: string; semF
                   </div>
                   {campoPersonagem}
                   <p className="-mt-2 text-sm text-muted-foreground">
-                    O jogador continua entrando com o e-mail e a senha que já tem.
+                    O jogador continua entrando com o usuário e a senha que já tem.
                   </p>
                   {mensagemDeErro}
                   <Button type="submit" size="lg" disabled={enviando} className="h-11 font-heading text-base">
