@@ -4,7 +4,7 @@
 > atualize no mesmo commit de qualquer mudança que altere o que está escrito aqui (nova função,
 > migration, decisão de regra, pendência resolvida ou nova).
 >
-> Última atualização: 2026-12-10
+> Última atualização: 2026-12-23
 >
 > Visão completa (histórico, decisões com o porquê, banco, desempenho): [`RELATORIO.md`](RELATORIO.md).
 
@@ -30,7 +30,8 @@ variável de banco `grimorio.rpc` e as configurações em `.claude/launch.json`.
 | Variáveis locais | `.env.local` (fora do git); modelo em `.env.example` |
 
 Segredos nunca entram no repositório nem no front: só a URL e a **publishable key** vão para o navegador.
-A secret key e a senha do Postgres não são usadas pelo app.
+A **secret key** (`SUPABASE_SECRET_KEY`, só no servidor: Vercel e `.env.local`) é usada num lugar só: o mestre criar o
+acesso de um jogador (`lib/supabase/admin.ts`, decidido em 23/12). A senha do Postgres não é usada pelo app.
 
 ## Stack e convenções
 
@@ -61,7 +62,7 @@ A secret key e a senha do Postgres não são usadas pelo app.
 
 ## Estrutura
 
-- `app/` — `(auth)/entrar` e `(auth)/cadastro`, `comecar` (criar ou entrar numa mesa), `(mesa)/ficha`
+- `app/` — `(auth)/entrar` e `(auth)/cadastro` (conta de mestre), `comecar` (mestre sem mesa cria a mesa; jogador sem ficha espera o mestre), `(mesa)/ficha`
   (ficha do jogador), `(mesa)/ficha/[id]`, `(mesa)/mesa` (painel do mestre ao vivo), `(mesa)/mesas`
   (trocar de mesa), `(mesa)/catalogo` (itens e cartas do mestre). `actions.ts` tem as server actions;
   `manifest.ts`, `icon.png` e `apple-icon.png` são do PWA.
@@ -69,7 +70,7 @@ A secret key e a senha do Postgres não são usadas pelo app.
   `Conhecimento`, `EnganarMorte`, `MemoriasGracas`, `Travas`, `Companheiros`, `Pedidos`), `contexto.tsx`
   (salvar/sincronizar a ficha) e `rolador.tsx` (D100, Reforçar/Refazer, últimas rolagens).
 - `components/mesa/` — `MesaAoVivo`, `PainelCombate` (ordem e vez), `AplicarDano`, `PedirTeste`, `EntregarItem`,
-  `HistoricoAlteracoes`, `TrazerPersonagem`, `Memorial`. `components/combate.ts` tem o hook `useCombate`
+  `HistoricoAlteracoes`, `TrazerPersonagem`, `Memorial`, `NovoJogador` (o mestre cria a ficha e o acesso). `components/combate.ts` tem o hook `useCombate`
   (Mesa e ficha); `components/ficha/Combate.tsx` é o painel de combate da ficha.
 - `components/Sigilo.tsx`, `Divisor.tsx`, `Cantoneiras.tsx` — o símbolo do RPG, o ornamento entre seções e os cantos de gravura.
 - `components/Estados.tsx` — esqueletos de carregamento (`EsqueletoFicha`, `EsqueletoMesa`, `EsqueletoLista`,
@@ -78,7 +79,7 @@ A secret key e a senha do Postgres não são usadas pelo app.
   Novas telas devem usar esses componentes em vez de texto solto.
 - `lib/` — `sessao.ts` (usuário, mesa aberta, papel), `ficha.ts`, `mesa.ts`, `conteudo.ts`
   (cartas/inventário/graças/catálogo + URLs assinadas), `imagem.ts` (compressão, envio e limpeza),
-  `ficha-tipos.ts` (tipos e constantes), `estado.ts` (Estável/Ferido/Instável/Morrendo e o efeito de cada um), `supabase/` (clientes;
+  `ficha-tipos.ts` (tipos e constantes), `estado.ts` (Estável/Ferido/Instável/Morrendo e o efeito de cada um), `supabase/` (clientes; `admin.ts` é o da secret key, só no servidor;
   `nomeCanal()` gera nomes únicos de canal Realtime).
 - `supabase/migrations/` — esquema em ordem (tabela abaixo). `supabase/diagnosticos/imagens.sql` é só leitura.
 - `public/` — `sw.js` (service worker: mostra `offline.html` sem internet e guarda as imagens do RPG), `icones/`,
@@ -153,6 +154,16 @@ A secret key e a senha do Postgres não são usadas pelo app.
 
 ## Decisões de funcionamento
 
+- **Quem cria o acesso do jogador é o mestre (decidido em 23/12):** a ficha nasce primeiro, pelas mãos do mestre, e
+  depois ele passa o acesso para o jogador. Na Mesa, "Novo jogador" pede nome do personagem, nome do jogador, e-mail e
+  senha: o servidor cria a conta com a secret key (`criarAcessoDoJogador` em `app/actions.ts`, sem e-mail de
+  confirmação), grava em `profiles.criado_por` qual mestre criou e chama `criar_ficha_para` com a sessão do mestre (é o
+  banco que confere se ele é o mestre da mesa). Se a ficha não nascer, a conta é apagada. A senha aparece uma vez, para
+  copiar e passar ao jogador. Quem já tem acesso e ficou sem ficha (personagem no memorial) ganha só a ficha nova, na
+  aba "Já tem acesso". O jogador **não** cria a própria ficha (não há política de insert em `personagens`) nem entra
+  por código de convite (`entrar_campanha` foi apagada; a coluna `campanhas.codigo_convite` ficou no banco, sem uso).
+  `/cadastro` é só para quem vai mestrar: conta criada ali só cria mesa. O jogador sem ficha vê em `/comecar` o aviso
+  de que o mestre vai criar a ficha.
 - **Várias mesas:** o mestre pode ter várias. Cada jogador tem **um** personagem vivo, e a mesma ficha pode estar
   em várias mesas ao mesmo tempo (`mesa_personagens`); `personagens.campanha_id` é só a mesa de origem.
   A mesa aberta fica no cookie `grimorio_mesa` e o papel (mestre/player) vale para ela.
@@ -164,7 +175,7 @@ A secret key e a senha do Postgres não são usadas pelo app.
 - **Artes das cartas (decidido em 25/11):** ficam **embutidas no app** em `public/cartas/` (públicas, como qualquer
   arquivo do site). A coluna `cartas.arte` aponta para o arquivo; uma imagem enviada pelo mestre fica no lugar dela.
 - **Morte:** o mestre registra (`matar_personagem`, epitáfio opcional); a ficha vai para o memorial, fica só
-  leitura e pode voltar (`reviver_personagem`). O jogador sai das mesas e, para voltar, cria outro personagem.
+  leitura e pode voltar (`reviver_personagem`). O jogador sai das mesas e, para voltar, o mestre cria a próxima ficha dele ("Novo jogador" → "Já tem acesso"; o e-mail e a senha são os mesmos).
 - **Imagens:** só o mestre envia, troca e apaga (retratos, itens, cartas); jogadores só veem. Tudo vira WebP
   de ~150 KB / 800 px no navegador. Bucket privado `imagens`, URLs assinadas de 7 dias.
   O `sw.js` guarda cada imagem no aparelho pelo caminho, sem o token (até 300; cada envio tem nome novo,
@@ -204,6 +215,7 @@ O usuário roda cada migration no **SQL Editor do Supabase** antes do push do c�
 | `20261128000000_sistema_fase_d` | Combate: grupos A/B, estado do combate na mesa (rodada, vez) e a sequência no banco, `rolar_tiro`, `rolar_dano`, Refazer do tiro, `recuperar_foco`, `aplicar_dano`; rolagens aceitam tiro e dano | sim |
 | `20261129000000_mesa_correcoes` | Auditoria da Mesa: a vez guarda a pessoa (`combate_vez_de`, `vez_atual`, `marcar_vez`), "Começar" não zera combate em andamento, morte sai do grupo, `ajustar_vida` (−/+ por diferença) | sim |
 | `20261130000000_testes_d20` | Julgar o D20 (`rolagens.veredito`, `julgar_rolagem`) e pedir teste com CD visível ou secreta (`pedidos_teste`, `pedidos_cd_secreta`, `pedir_teste`, `responder_pedido`, `cancelar_pedido`); Refazer recalcula o veredito | sim |
+| `20261223000000_mestre_cria_acesso` | O mestre cria o acesso e a ficha do jogador: `profiles.criado_por` (só o servidor grava; cada um só muda o próprio nome), `criar_ficha_para`; sai a política "criar ficha" e a função `entrar_campanha` | sim |
 
 ## Estado atual
 
@@ -223,7 +235,10 @@ e fichas (Grenze Gotisch, Belleza, sigilo, molduras). **Fase D** (combate): grup
 e vista ao vivo na ficha, tiro D8/D6, dano das armas, Defender, Recuperar Foco e aplicar dano com a conta. **Testes (29/11):** o mestre julga
 o D20 com ✓/✗ e pede testes com CD visível ou secreta.
 
-**Em andamento:** nada. As funcionalidades sugeridas que faltam estão em Pendências.
+**No ar desde 23/12: o mestre cria o acesso do jogador.** A `SUPABASE_SECRET_KEY` está na Vercel e a migration
+`20261223000000_mestre_cria_acesso` foi rodada no mesmo dia. Ainda falta o teste com um mestre logado (lista abaixo).
+Para rodar o app local, a `SUPABASE_SECRET_KEY` também precisa estar no `.env.local` (secret key do Supabase, em
+Project Settings → API Keys). As funcionalidades sugeridas que faltam estão em Pendências.
 
 **Lição (24/11):** o Supabase pausou entre 16 e 19/11 mesmo com o keep-alive antigo, porque a consulta recebia
 "sem permissão" e isso não contou como uso. O batimento precisa ser uma operação que dá certo (hoje, uma escrita).
@@ -237,6 +252,9 @@ O ping passou a ser de 6 em 6 horas. Se o keep-alive do GitHub falhar com `Could
 deploy da Vercel falhou. Atualizado para 16.4.6. Se um deploy falhar do nada, rode `npm run build` local e procure esse erro.
 
 **Ainda não testado logado:**
+- O acesso criado pelo mestre: "Novo jogador" na Mesa (a ficha aparece na mesa e o jogador entra com o e-mail e a
+  senha), e-mail repetido (deve recusar sem criar nada), ficha nova para quem está no memorial ("Já tem acesso"), a
+  tela do jogador sem ficha em `/comecar` e `/cadastro` criando só conta de mestre.
 - A limpeza de imagens (confira se uma imagem trocada some do Storage depois de 1 hora, ao abrir a Mesa como mestre).
 - As imagens guardadas no celular (na segunda abertura da ficha, as imagens aparecem na hora, sem baixar de novo).
 - A Fase A: D100 numa característica, D20 numa especialização (com bônus), Reforçar/Refazer nos dois dados,
@@ -287,7 +305,7 @@ deploy da Vercel falhou. Atualizado para 16.4.6. Se um deploy falhar do nada, ro
 
 **Técnicas, sem pressa**
 - Tipos gerados do banco (`lib/tipos.ts`) — precisa do token do Supabase CLI.
-- "Esqueci a senha" (hoje o mestre redefine pelo painel do Supabase).
+- "Esqueci a senha" (hoje o mestre redefine pelo painel do Supabase; com a secret key no servidor, dá para o mestre redefinir a senha do jogador pelo app).
 - Remoção de item ao vivo: o jogador com a ficha aberta só vê ao voltar para a aba ou recarregar.
 - Opcional: domínio melhor na Vercel (e atualizar a Site URL no Supabase depois).
 

@@ -588,7 +588,7 @@ export function MesaAoVivo({ campanhaId, inicial }: { campanhaId: string; inicia
           </ul>
         ) : (
           <Vazio icone={Shield} titulo="Nenhuma ficha ainda">
-            Passe o código de convite para os jogadores. As fichas aparecem aqui assim que eles entrarem.
+            Crie a ficha e o acesso de cada jogador em “Novo jogador”, no alto da página. As fichas aparecem aqui.
           </Vazio>
         )}
         <Memorial falecidos={inicial.memorial} />
@@ -610,7 +610,7 @@ export function MesaAoVivo({ campanhaId, inicial }: { campanhaId: string; inicia
             </DialogTitle>
             <DialogDescription className="text-base">
               A ficha vai para o memorial (só leitura) e {morrendo?.jogador} sai das mesas onde o personagem estava.
-              Para voltar, entra com um código e cria outro personagem. Você pode trazer a ficha de volta depois.
+              Para voltar, você cria a próxima ficha em “Novo jogador” (ele já tem acesso). Você pode trazer a ficha de volta depois.
             </DialogDescription>
           </DialogHeader>
           <form

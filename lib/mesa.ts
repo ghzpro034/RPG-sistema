@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 export type CardPersonagem = Pick<
   Personagem,
   | "id"
+  | "dono_id"
   | "nome"
   | "vida"
   | "vida_max"
@@ -33,6 +34,7 @@ export type Alteracao = {
 /** personagem que morreu nesta mesa: fica no memorial, e o mestre pode trazer de volta */
 export type Falecido = {
   id: string;
+  dono_id: string;
   nome: string;
   jogador: string;
   retratoUrl: string | null;
@@ -42,6 +44,9 @@ export type Falecido = {
 
 /** personagem que está em outra mesa deste mestre e pode ser trazido para esta */
 export type Disponivel = { id: string; nome: string; mesas: string[] };
+
+/** jogador que já tem acesso e está sem ficha viva nesta mesa (o personagem morreu, ou a ficha ainda não nasceu) */
+export type SemFicha = { id: string; nome: string };
 
 export type DadosMesa = {
   personagens: CardPersonagem[];
@@ -53,6 +58,8 @@ export type DadosMesa = {
   /** nome de cada membro da mesa, para dizer quem mudou o quê */
   autores: Record<string, string>;
   disponiveis: Disponivel[];
+  /** quem pode ganhar uma ficha nova sem criar outro acesso */
+  semFicha: SemFicha[];
   memorial: Falecido[];
   /** quando o servidor montou estes dados: a Mesa remonta a cada carga nova (ex.: depois de reconectar) */
   carregadoEm: string;
@@ -70,19 +77,19 @@ export async function carregarMesa(campanhaId: string, mestreId: string, outrasM
       supabase
         .from("mesa_personagens")
         .select(
-          "personagens!inner(id, nome, vida, vida_max, pe, pe_max, corrupcao, defesa, congelado, retrato_path, limiar_instavel, limite_congelado, sinergia, profiles(nome), inventario(count))",
+          "personagens!inner(id, dono_id, nome, vida, vida_max, pe, pe_max, corrupcao, defesa, congelado, retrato_path, limiar_instavel, limite_congelado, sinergia, profiles(nome), inventario(count))",
         )
         .eq("campanha_id", campanhaId)
         .is("personagens.morto_em", null),
       supabase
         .from("mesa_personagens")
-        .select("personagens!inner(id, nome, retrato_path, morto_em, epitafio, profiles(nome))")
+        .select("personagens!inner(id, dono_id, nome, retrato_path, morto_em, epitafio, profiles(nome))")
         .eq("campanha_id", campanhaId)
         .not("personagens.morto_em", "is", null),
       supabase.from("rolagens").select("*").eq("campanha_id", campanhaId).order("created_at", { ascending: false }).limit(20),
       supabase.from("usos_carta").select("*").eq("campanha_id", campanhaId).order("created_at", { ascending: false }).limit(20),
       supabase.from("itens").select("id, nome, raridade").eq("mestre_id", mestreId).order("nome"),
-      supabase.from("membros").select("user_id, profiles(nome)").eq("campanha_id", campanhaId),
+      supabase.from("membros").select("user_id, papel, profiles(nome)").eq("campanha_id", campanhaId),
       outrasMesas.length
         ? supabase
             .from("mesa_personagens")
@@ -104,7 +111,7 @@ export async function carregarMesa(campanhaId: string, mestreId: string, outrasM
     .sort((a, b) => a.nome.localeCompare(b.nome));
   const aqui = new Set(personagens.map((p) => p.id));
 
-  type LinhaMorto = { id: string; nome: string; retrato_path: string | null; morto_em: string; epitafio: string | null; profiles: { nome: string } | null };
+  type LinhaMorto = { id: string; dono_id: string; nome: string; retrato_path: string | null; morto_em: string; epitafio: string | null; profiles: { nome: string } | null };
   const falecidos = (mortos ?? [])
     .map((l) => l.personagens as unknown as LinhaMorto | null)
     .filter((p): p is LinhaMorto => Boolean(p))
@@ -130,6 +137,18 @@ export async function carregarMesa(campanhaId: string, mestreId: string, outrasM
     disponiveis.set(linha.personagem_id, atual);
   }
 
+  // quem já tem acesso e está sem ficha viva aqui: jogadores da mesa sem ficha e donos de fichas do memorial
+  const comFicha = new Set(personagens.map((p) => p.dono_id));
+  const semFicha = new Map<string, SemFicha>();
+  for (const m of membros ?? []) {
+    if (m.papel !== "player" || comFicha.has(m.user_id)) continue;
+    semFicha.set(m.user_id, { id: m.user_id, nome: (m.profiles as unknown as { nome: string } | null)?.nome ?? "Jogador" });
+  }
+  for (const f of falecidos) {
+    if (comFicha.has(f.dono_id) || semFicha.has(f.dono_id)) continue;
+    semFicha.set(f.dono_id, { id: f.dono_id, nome: f.profiles?.nome ?? "Jogador" });
+  }
+
   return {
     personagens: personagens.map(({ profiles, inventario, ...p }) => ({
       ...p,
@@ -145,6 +164,7 @@ export async function carregarMesa(campanhaId: string, mestreId: string, outrasM
       (membros ?? []).map((m) => [m.user_id, (m.profiles as unknown as { nome: string } | null)?.nome ?? "?"]),
     ),
     disponiveis: [...disponiveis.values()].sort((a, b) => a.nome.localeCompare(b.nome)),
+    semFicha: [...semFicha.values()].sort((a, b) => a.nome.localeCompare(b.nome)),
     carregadoEm: new Date().toISOString(),
     memorial: falecidos.map(({ profiles, retrato_path, ...p }) => ({
       ...p,

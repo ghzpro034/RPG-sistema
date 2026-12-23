@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export type Papel = "mestre" | "player";
 
-export type Mesa = { id: string; nome: string; codigo_convite: string; papel: Papel };
+export type Mesa = { id: string; nome: string; papel: Papel };
 
 export type Sessao = {
   userId: string;
@@ -28,7 +28,7 @@ export async function obterSessao(): Promise<Sessao | null> {
 
   const [{ data: perfil }, { data: membros }, { data: personagem }, cookieStore] = await Promise.all([
     supabase.from("profiles").select("nome").eq("id", userId).maybeSingle(),
-    supabase.from("membros").select("papel, campanhas(id, nome, codigo_convite)").eq("user_id", userId),
+    supabase.from("membros").select("papel, campanhas(id, nome)").eq("user_id", userId),
     // só o personagem vivo; quem morreu fica no memorial
     supabase.from("personagens").select("id").eq("dono_id", userId).is("morto_em", null).limit(1).maybeSingle(),
     cookies(),
@@ -54,6 +54,7 @@ export async function obterSessao(): Promise<Sessao | null> {
 }
 
 // Para onde cada um vai ao entrar: mestre no painel, player na ficha.
+// Sem mesa (conta nova de mestre) ou sem ficha (o mestre ainda vai criar): /comecar.
 export function destinoDe(sessao: Sessao | null) {
   if (!sessao) return "/entrar";
   if (!sessao.campanha) return "/comecar";

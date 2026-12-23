@@ -12,9 +12,12 @@ export default function EntrarPage() {
         <Campo rotulo="Senha" name="senha" type="password" autoComplete="current-password" required />
       </Formulario>
       <p className="mt-6 text-center text-base text-muted-foreground">
-        Primeira vez na mesa?{" "}
+        Vai jogar? Use o e-mail e a senha que o mestre passou.
+      </p>
+      <p className="text-center text-base text-muted-foreground">
+        Vai mestrar?{" "}
         <Link href="/cadastro" className="inline-block py-2 text-ouro underline-offset-4 hover:underline">
-          Criar conta
+          Criar conta de mestre
         </Link>
       </p>
     </Moldura>

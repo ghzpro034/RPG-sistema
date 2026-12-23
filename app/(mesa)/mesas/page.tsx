@@ -1,13 +1,14 @@
 import { Check, Crown, Users } from "lucide-react";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { criarCampanha, entrarCampanha, trocarMesa } from "@/app/actions";
+import { criarCampanha, trocarMesa } from "@/app/actions";
 import { Campo } from "@/components/Campo";
 import { Formulario } from "@/components/Formulario";
 import { obterSessao } from "@/lib/sessao";
 import { EsqueletoLista, Vazio } from "@/components/Estados";
 
-// Todas as mesas do usuário: trocar de mesa, criar outra (mestre) ou entrar com um código.
+// Todas as mesas do usuário: trocar de mesa ou criar outra (mestre).
+// O jogador entra numa mesa pelas mãos do mestre (Mesa → Novo jogador, ou "Trazer de outra mesa").
 async function Mesas() {
   const sessao = await obterSessao();
   if (!sessao) redirect("/entrar");
@@ -40,7 +41,7 @@ async function Mesas() {
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-rotulo text-lg font-bold uppercase">{m.nome}</span>
                         <span className="text-base text-muted-foreground">
-                          {m.papel === "mestre" ? `Você mestra · código ${m.codigo_convite}` : "Você joga"}
+                          {m.papel === "mestre" ? "Você mestra" : "Você joga"}
                         </span>
                       </span>
                       {aberta && (
@@ -55,7 +56,9 @@ async function Mesas() {
             })}
           </ul>
         ) : (
-          <Vazio icone={Users} titulo="Nenhuma mesa ainda">Entre com o código que o mestre passou, ou crie uma mesa nova.</Vazio>
+          <Vazio icone={Users} titulo="Nenhuma mesa ainda">
+            Crie uma mesa para mestrar. Para jogar, é o mestre quem põe você na mesa dele.
+          </Vazio>
         )}
       </section>
 
@@ -67,20 +70,6 @@ async function Mesas() {
           </p>
           <Formulario acao={criarCampanha} botao="Criar mesa">
             <Campo rotulo="Nome da mesa" name="nome" required />
-          </Formulario>
-        </section>
-        <section className="flex flex-col gap-3 border-t border-border pt-6">
-          <h2 className="text-xl tracking-wide">Entrar com código</h2>
-          <Formulario acao={entrarCampanha} botao="Entrar na mesa">
-            <Campo
-              rotulo="Código de convite"
-              name="codigo"
-              placeholder="K7Q2ZX"
-              autoCapitalize="characters"
-              maxLength={6}
-              className="h-10 font-rotulo text-lg tracking-[0.3em] uppercase md:text-lg"
-              required
-            />
           </Formulario>
         </section>
       </aside>
