@@ -11,9 +11,9 @@ import {
 
 // Carregadores que servem tanto no servidor quanto no navegador (Realtime recarrega com eles).
 
-const CAMPOS_CARTA = "id, tipo, nome, citacao, efeitos, custo, custo_pe, custo_sinergia, caminho, nivel, arte, imagem_path";
+const CAMPOS_CARTA = "id, tipo, nome, citacao, efeitos, custo, custo_pe, custo_sinergia, caminho, nivel, arte, imagem_path, bonus_ficha";
 const CAMPOS_ITEM =
-  "id, nome, raridade, dano, efeito, descricao, criador, max_memorias, imagem_path, memorias_item(id, ordem, nome, descricao, efeito)";
+  "id, nome, raridade, dano, efeito, descricao, criador, max_memorias, imagem_path, equipa, bonus_ficha, memorias_item(id, ordem, nome, descricao, efeito)";
 
 // o item como o banco devolve: as memórias vêm em memorias_item; o app usa item.memorias, em ordem
 type ItemDoBanco = Omit<ItemCatalogo, "imagemUrl" | "memorias"> & { memorias_item: MemoriaItem[] | null };
@@ -54,7 +54,7 @@ export async function carregarCartas(supabase: SupabaseClient, personagemId: str
 export async function carregarInventario(supabase: SupabaseClient, personagemId: string): Promise<ItemInventario[]> {
   const { data } = await supabase
     .from("inventario")
-    .select(`id, quantidade, memorias_desbloqueadas, itens(${CAMPOS_ITEM})`)
+    .select(`id, quantidade, memorias_desbloqueadas, equipado, itens(${CAMPOS_ITEM})`)
     .eq("personagem_id", personagemId)
     .order("id");
   const linhas = (data ?? []).map(({ itens, ...linha }) => ({

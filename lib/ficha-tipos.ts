@@ -28,6 +28,8 @@ export type Personagem = {
   social: number;
   /** pontos de Sinergia: pagam as habilidades de Caminho */
   sinergia: number;
+  /** quanto dos números da ficha veio de itens equipados e cartas (o banco calcula) */
+  bonus_aplicado: BonusFicha;
   /** espaços do inventário por raridade (Compêndio); só o mestre muda */
   espacos_comum: number;
   espacos_incomum: number;
@@ -105,6 +107,8 @@ export type Carta = {
   nivel: string | null;
   /** arte embutida no app (/cartas/{arte}.webp), usada quando o mestre não enviou imagem */
   arte: string | null;
+  /** o que soma na ficha enquanto a carta estiver nela */
+  bonus_ficha: BonusFicha;
   imagem_path: string | null;
   imagemUrl: string | null;
 };
@@ -166,6 +170,10 @@ export type ItemCatalogo = {
   /** quantas memórias este item tem (até MAX_MEMORIAS da raridade) */
   max_memorias: number;
   memorias: MemoriaItem[];
+  /** em qual dos três espaços se equipa; nulo = não se equipa */
+  equipa: Espaco | null;
+  /** o que soma na ficha enquanto estiver equipado */
+  bonus_ficha: BonusFicha;
   imagem_path: string | null;
   imagemUrl: string | null;
 };
@@ -174,6 +182,7 @@ export type ItemInventario = {
   id: string;
   quantidade: number;
   memorias_desbloqueadas: number;
+  equipado: boolean;
   item: ItemCatalogo;
 };
 
@@ -272,3 +281,43 @@ export type DadosFicha = {
 export const BUCKET_IMAGENS = "imagens";
 // URLs assinadas valem uma semana; a página é recarregada bem antes disso
 export const VALIDADE_URL = 60 * 60 * 24 * 7;
+
+// ---------- itens equipados e efeitos na ficha ----------
+
+export type Espaco = "arma" | "armadura" | "acessorio";
+
+/** os três espaços "Equipado" da ficha (decisão do mestre, 23/12) */
+export const ESPACOS_DE_EQUIPAR: { valor: Espaco; nome: string }[] = [
+  { valor: "arma", nome: "Arma" },
+  { valor: "armadura", nome: "Armadura" },
+  { valor: "acessorio", nome: "Acessório" },
+];
+
+/** ex.: { defesa: 2, social: 15, "d20:Força": 2 } */
+export type BonusFicha = Record<string, number>;
+
+const NOMES_DE_BONUS: Record<string, string> = {
+  defesa: "Proteção",
+  vida_max: "Vida máx.",
+  pe_max: "PE máx.",
+  vigor: "Vigor",
+  mental: "Mental",
+  social: "Social",
+};
+
+export const CHAVES_DE_BONUS: string[] = [
+  ...Object.keys(NOMES_DE_BONUS),
+  ...Object.values(ESPECIALIZACOES).flat().map((nome) => `d20:${nome}`),
+];
+
+export function nomeDoBonus(chave: string) {
+  return chave.startsWith("d20:") ? `${chave.slice(4)} (D20)` : (NOMES_DE_BONUS[chave] ?? chave);
+}
+
+/** "+2 Proteção · +2 Força (D20)"; vazio quando não soma nada */
+export function textoDoBonus(bonus: BonusFicha | null | undefined) {
+  return Object.entries(bonus ?? {})
+    .filter(([, v]) => v !== 0)
+    .map(([chave, v]) => `${v > 0 ? "+" : ""}${v} ${nomeDoBonus(chave)}`)
+    .join(" · ");
+}

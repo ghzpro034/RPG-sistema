@@ -9,7 +9,14 @@ import { useFicha } from "@/components/ficha/contexto";
 import { useRolador } from "@/components/ficha/rolador";
 import { Button } from "@/components/ui/button";
 import { facesDoDano } from "@/lib/combate";
-import { COLUNA_ESPACOS, RARIDADES, type ItemInventario, type Raridade } from "@/lib/ficha-tipos";
+import {
+  COLUNA_ESPACOS,
+  ESPACOS_DE_EQUIPAR,
+  RARIDADES,
+  textoDoBonus,
+  type ItemInventario,
+  type Raridade,
+} from "@/lib/ficha-tipos";
 import { createClient } from "@/lib/supabase/client";
 
 // o lucide não tem dente; este é o ícone da moeda
@@ -33,8 +40,8 @@ export function Estrelas({ total, acesas, className }: { total: number; acesas: 
   );
 }
 
-export function Inventario({ inicial }: { inicial: ItemInventario[] }) {
-  const { personagem, editando, setStatus, salvarDepois, morto, souMestre } = useFicha();
+export function Inventario({ inicial, aoMudar }: { inicial: ItemInventario[]; aoMudar: () => Promise<void> }) {
+  const { personagem, editando, setStatus, salvarDepois, morto, souMestre, sincronizar } = useFicha();
   const { rolarDano, rolando } = useRolador();
   const dentes = personagem.dentes ?? 0;
   const supabase = useMemo(() => createClient(), []);
@@ -81,6 +88,17 @@ export function Inventario({ inicial }: { inicial: ItemInventario[] }) {
     confirmados.current = confirmados.current.filter((i) => i.id !== id);
     setStatus("salvo");
     toast.success("Item removido");
+    // o que o item somava sai da ficha
+    await sincronizar();
+  }
+
+  // o banco guarda um item por espaço e soma (ou tira) os efeitos na ficha
+  async function equipar(id: string, equipado: boolean) {
+    setStatus("salvando");
+    const { error } = await supabase.from("inventario").update({ equipado }).eq("id", id);
+    if (error) return voltarAtras(error.message);
+    setStatus("salvo");
+    await Promise.all([aoMudar(), sincronizar()]);
   }
 
   const total = RARIDADES.reduce((n, r) => n + personagem[COLUNA_ESPACOS[r.valor]], 0);
@@ -104,6 +122,30 @@ export function Inventario({ inicial }: { inicial: ItemInventario[] }) {
           <span className="pr-3 font-rotulo text-xs tracking-[0.2em] text-muted-foreground uppercase">Dentes</span>
         </div>
       </div>
+
+      {/* os três espaços "Equipado": só o que está aqui soma na ficha */}
+      <section className="flex flex-col gap-2" aria-label="Equipado">
+        <h3 className="font-rotulo text-sm tracking-[0.25em] text-ouro uppercase">Equipado</h3>
+        <ul className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-3">
+          {ESPACOS_DE_EQUIPAR.map((espaco) => {
+            const linha = itens.find((i) => i.equipado && i.item.equipa === espaco.valor);
+            return (
+              <li
+                key={espaco.valor}
+                className={cn("rounded-xl p-3", linha ? "border border-ouro/60 bg-card" : "border-2 border-dashed border-white/20")}
+              >
+                <p className="font-rotulo text-xs tracking-[0.2em] text-muted-foreground uppercase">{espaco.nome}</p>
+                <p className={cn("text-lg leading-tight break-words", !linha && "text-muted-foreground/60")}>
+                  {linha?.item.nome ?? "Vazio"}
+                </p>
+                {linha && textoDoBonus(linha.item.bonus_ficha) && (
+                  <p className="text-base leading-snug text-ouro">{textoDoBonus(linha.item.bonus_ficha)}</p>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
 
       {/* um bloco por raridade, como na ficha física: os itens e os espaços vazios tracejados */}
       {RARIDADES.map((raridade) => {
@@ -136,7 +178,7 @@ export function Inventario({ inicial }: { inicial: ItemInventario[] }) {
               )}
             </div>
             <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
-              {daRaridade.map(({ id, quantidade, memorias_desbloqueadas, item }) => (
+              {daRaridade.map(({ id, quantidade, memorias_desbloqueadas, equipado, item }) => (
                 <li
                   key={id}
                   className={cn(
@@ -166,6 +208,25 @@ export function Inventario({ inicial }: { inicial: ItemInventario[] }) {
                     </div>
                   </div>
                   {item.descricao && <p className="text-base leading-snug text-muted-foreground">{item.descricao}</p>}
+                  {item.equipa && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-foreground">
+                      <p className="min-w-0 text-base leading-snug text-muted-foreground">
+                        {ESPACOS_DE_EQUIPAR.find((e) => e.valor === item.equipa)?.nome}
+                        {textoDoBonus(item.bonus_ficha) && <span className="text-ouro"> · {textoDoBonus(item.bonus_ficha)}</span>}
+                      </p>
+                      {!morto && (
+                        <Button
+                          variant={equipado ? "outline" : "default"}
+                          size="lg"
+                          className="h-11 font-heading"
+                          disabled={quantidade === 0}
+                          onClick={() => equipar(id, !equipado)}
+                        >
+                          {equipado ? "Desequipar" : "Equipar"}
+                        </Button>
+                      )}
+                    </div>
+                  )}
                   {/* o dado de dano do item: normal, perna (desvantagem) ou cabeça (crítico, o máximo) */}
                   {item.dano && !morto && !editando && (
                     <div className="flex flex-wrap gap-2 text-foreground">

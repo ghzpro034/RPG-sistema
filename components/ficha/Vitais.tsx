@@ -6,7 +6,7 @@ import { Contador, Travado } from "@/components/ficha/campos";
 import { useFicha } from "@/components/ficha/contexto";
 import { Button } from "@/components/ui/button";
 import { EFEITO_DO_ESTADO, corDoEstado, estadoDe, fundoDoEstado, limiteDeFerido, type Estado } from "@/lib/estado";
-import { nivelEmNumero, type Personagem } from "@/lib/ficha-tipos";
+import { nivelEmNumero, textoDoBonus, type Personagem } from "@/lib/ficha-tipos";
 
 // Ferido abaixo de 50% da vida (ou do número que o mestre pôs); Instável tem limiar próprio; Morrendo em 0.
 const LEGENDA: { estado: Estado; limite: (p: Personagem) => string }[] = [
@@ -33,6 +33,7 @@ export function Vitais({ id }: { id?: string }) {
   const congelado = p.congelado;
   const congelou = congelado > p.limite_congelado;
   const nivel = nivelEmNumero(p.nivel);
+  const somado = textoDoBonus(p.bonus_aplicado);
 
   return (
     <section id={id} className="grid scroll-mt-16 grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2">
@@ -214,6 +215,13 @@ export function Vitais({ id }: { id?: string }) {
             <span className="text-base text-muted-foreground">do Nível: {nivel}</span>
           )}
         </div>
+
+        {/* os números acima já vêm com isto; guardar o item ou perder a carta tira */}
+        {somado && (
+          <p className="w-full text-base leading-snug text-muted-foreground">
+            Já somado, de itens e cartas: <span className="text-ouro">{somado}</span>
+          </p>
+        )}
 
         {/* a proteção (armadura) aparece no escudo do retrato; aqui só para editar */}
         {editando && (

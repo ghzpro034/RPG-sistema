@@ -10,12 +10,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { CamposBonus } from "@/components/catalogo/CamposBonus";
 import { Estrelas } from "@/components/ficha/Inventario";
 import {
   BUCKET_IMAGENS,
   CAMINHOS,
+  ESPACOS_DE_EQUIPAR,
   MAX_MEMORIAS,
   nomeDoCaminho,
+  textoDoBonus,
   type Carta,
   type ItemCatalogo,
   type MemoriaItem,
@@ -114,6 +117,15 @@ function CamposItem({ item }: { item: ItemCatalogo | null }) {
           <Input name="efeito" defaultValue={item?.efeito ?? ""} className="h-10 text-lg md:text-lg" />
         </Campo>
       </div>
+      <Campo rotulo="Onde se equipa">
+        <select name="equipa" defaultValue={item?.equipa ?? ""} className={SELECT}>
+          <option value="">Não se equipa</option>
+          {ESPACOS_DE_EQUIPAR.map((e) => (
+            <option key={e.valor} value={e.valor}>{e.nome}</option>
+          ))}
+        </select>
+      </Campo>
+      <CamposBonus inicial={item?.bonus_ficha ?? {}} quando="Só vale com o item equipado. Sem um espaço acima, não soma." />
       <Campo rotulo="Descrição">
         <Textarea name="descricao" defaultValue={item?.descricao ?? ""} className="min-h-20 text-lg md:text-lg" />
       </Campo>
@@ -206,6 +218,7 @@ function CamposCarta({ carta }: { carta: Carta | null }) {
       <Campo rotulo="Efeitos (um por linha)">
         <Textarea name="efeitos" defaultValue={carta?.efeitos.join("\n") ?? ""} className="min-h-24 text-lg md:text-lg" />
       </Campo>
+      <CamposBonus inicial={carta?.bonus_ficha ?? {}} quando="Vale sozinho enquanto a carta estiver na ficha." />
     </>
   );
 }
@@ -290,6 +303,8 @@ export function Catalogo({
             efeito: String(form.get("efeito")).trim() || null,
             descricao: String(form.get("descricao")).trim() || null,
             criador: String(form.get("criador")).trim() || null,
+            equipa: String(form.get("equipa")) || null,
+            bonus_ficha: JSON.parse(String(form.get("bonus_ficha"))),
             max_memorias: Math.max(
               0,
               Math.min(MAX_MEMORIAS[String(form.get("raridade")) as Raridade] ?? 0, Number(form.get("max_memorias")) || 0),
@@ -308,6 +323,7 @@ export function Catalogo({
             custo_sinergia: numeroDe(form.get("custo_sinergia")),
             caminho: form.get("tipo") === "caminho" ? String(form.get("caminho")) : null,
             nivel: form.get("tipo") === "caminho" ? String(form.get("nivel")).trim() || null : null,
+            bonus_ficha: JSON.parse(String(form.get("bonus_ficha"))),
           };
     if (!dados.nome) return toast.error("Dê um nome");
 
@@ -422,6 +438,12 @@ export function Catalogo({
                         {i.dano && ` · ${i.dano} de dano`}
                         {i.efeito && ` · ${i.efeito}`}
                       </p>
+                      {i.equipa && (
+                        <p className="line-clamp-2 text-base leading-snug text-ouro">
+                          {ESPACOS_DE_EQUIPAR.find((e) => e.valor === i.equipa)?.nome}
+                          {textoDoBonus(i.bonus_ficha) && ` · ${textoDoBonus(i.bonus_ficha)}`}
+                        </p>
+                      )}
                       <Estrelas total={i.max_memorias} acesas={0} />
                     </div>
                     <div className="flex shrink-0 flex-col items-end sm:flex-row sm:items-center">
@@ -459,6 +481,9 @@ export function Catalogo({
                       </p>
                       <p className="line-clamp-2 font-rotulo text-base font-bold break-words uppercase">{c.nome}</p>
                       {c.citacao && <p className="line-clamp-2 text-base leading-snug text-muted-foreground italic">“{c.citacao}”</p>}
+                      {textoDoBonus(c.bonus_ficha) && (
+                        <p className="line-clamp-2 text-base leading-snug text-ouro">{textoDoBonus(c.bonus_ficha)}</p>
+                      )}
                     </div>
                     <div className="flex shrink-0 flex-col items-end sm:flex-row sm:items-center">
                       <Button variant="ghost" size="icon-lg" aria-label={`Editar ${c.nome}`} onClick={() => abrir({ tipo: "carta", valor: c })}>

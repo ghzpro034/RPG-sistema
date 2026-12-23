@@ -14,7 +14,8 @@
 > dano, Defender, Recuperar Foco; 26/11) já seguem este documento.
 >
 > **Mudanças pedidas pelo mestre em 23/12** (valem sobre o resumo abaixo): o limite de Ferido pode ser mudado por ficha
-> (seção 5) e a Sinergia volta ao Nível Cósmico quando o combate acaba (seção 11).
+> (seção 5), a Sinergia volta ao Nível Cósmico quando o combate acaba (seção 11) e há três espaços "Equipado" (arma,
+> armadura e acessório): item só muda a ficha equipado; arquétipos e habilidades mudam sozinhos (seções 7 e 12).
 
 ---
 

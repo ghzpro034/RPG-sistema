@@ -138,7 +138,7 @@ function Conteudo({ dados }: { dados: DadosFicha }) {
   const souMestre = mestre && !morto;
   const ao = useConteudoAoVivo(personagem.id, dados);
   // remonta o inventário quando o banco muda (item entregue pelo mestre, por exemplo)
-  const chaveInventario = ao.inventario.map((i) => `${i.id}:${i.quantidade}:${i.memorias_desbloqueadas}`).join("|");
+  const chaveInventario = ao.inventario.map((i) => `${i.id}:${i.quantidade}:${i.memorias_desbloqueadas}:${i.equipado}`).join("|");
 
   return (
     <>
@@ -177,7 +177,7 @@ function Conteudo({ dados }: { dados: DadosFicha }) {
           />
         </TabsContent>
         <TabsContent value="inventario">
-          <Inventario key={chaveInventario} inicial={ao.inventario} />
+          <Inventario key={chaveInventario} inicial={ao.inventario} aoMudar={ao.recarregarInventario} />
         </TabsContent>
         <TabsContent value="habilidade" className="flex flex-col gap-5">
           <Baralho
