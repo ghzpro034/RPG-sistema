@@ -103,6 +103,9 @@ export function PainelCombate({
         )}
       </div>
 
+      {encerrando && (
+        <p role="status" className="text-base text-foreground">Ao encerrar, a Sinergia de todos volta ao Nível Cósmico.</p>
+      )}
       {erro && (
         <p role="alert" className="text-base text-instavel">A conexão falhou; mostrando o último estado que chegou.</p>
       )}

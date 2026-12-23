@@ -12,6 +12,9 @@
 > (seções 7 a 10: arquétipos, traumas, habilidades únicas e de Caminho, com as artes; 25/11) e o inventário (seção 12:
 > espaços por raridade, dano, criador, memórias de arma e estrelas; 25/11) e o combate (seções 5 e 6: grupos, vez, tiro,
 > dano, Defender, Recuperar Foco; 26/11) já seguem este documento.
+>
+> **Mudanças pedidas pelo mestre em 23/12** (valem sobre o resumo abaixo): o limite de Ferido pode ser mudado por ficha
+> (seção 5) e a Sinergia volta ao Nível Cósmico quando o combate acaba (seção 11).
 
 ---
 
@@ -105,8 +108,8 @@ Campos que aparecem nas fichas novas:
 | **Instável** | Limiar próprio de cada ficha | Só ações simples, com desvantagem geral. **Qualquer dano leva a Vida a 0** (o verso antigo dizia 1; vale o Compêndio) |
 | **Morrendo** | Vida = 0 | Não age; depende de resgate. Qualquer ataque nesse estado = **morte definitiva** |
 
-Seguindo o Compêndio: **Ferido** é automático (Vida abaixo de 50% da máxima) e só o **Instável** tem um limiar
-próprio em cada ficha, definido pelo mestre. As fichas antigas traziam os dois limiares à mão (Ivan, 20 de vida:
+Seguindo o Compêndio, **Ferido** começa automático (Vida abaixo de 50% da máxima); desde 23/12 o mestre pode pôr
+outro número em cada ficha. O **Instável** tem um limiar próprio em cada ficha, definido pelo mestre. As fichas antigas traziam os dois limiares à mão (Ivan, 20 de vida:
 Ferido < 10, Instável < 5; Eryn, 30: Ferido < 15, Instável < 5; Baku, 30: Ferido < 20, Instável < 10).
 
 ## 5. Combate tático (em grupo)
@@ -220,6 +223,8 @@ Carta com citação e efeitos, uma por personagem:
 - Pontos de Sinergia vêm da quantidade de **Níveis Cósmicos** do personagem.
 - Mais pontos se somam com **testes de Sinergia** durante o combate (jogo físico de cartas de símbolos, ainda
   em desenvolvimento).
+- O que foi ganho no teste dura até o combate acabar; depois a Sinergia **volta à quantidade de Níveis Cósmicos**,
+  mesmo para quem gastou (confirmado pelo mestre, 23/12). No app, é o mesmo número: ao encerrar o combate ele volta.
 - Pagam as habilidades de **Caminho**.
 
 ## 12. Inventário, armas e memórias

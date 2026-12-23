@@ -49,6 +49,16 @@ export type Raca = "errante" | "palido" | "sanguineo";
 
 export type Caminho = "amor" | "revolta" | "absurdo";
 
+const NIVEIS = "I II III IV V VI VII VIII IX X XI XII XIII XIV XV XVI XVII XVIII XIX XX".split(" ");
+
+// O Nível Cósmico é texto ("II" ou "2"). A Sinergia acompanha esse número: mesma leitura de nivel_numero no banco.
+export function nivelEmNumero(nivel: string | null): number | null {
+  const texto = (nivel ?? "").trim().toUpperCase();
+  const romano = NIVEIS.indexOf(texto);
+  if (romano >= 0) return romano + 1;
+  return /^\d{1,2}$/.test(texto) ? Number(texto) : null;
+}
+
 export const CAMINHOS: { valor: Caminho; nome: string }[] = [
   { valor: "amor", nome: "Amor" },
   { valor: "revolta", nome: "Revolta" },

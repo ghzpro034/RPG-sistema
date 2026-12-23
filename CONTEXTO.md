@@ -119,7 +119,12 @@ acesso de um jogador (`lib/supabase/admin.ts`, decidido em 23/12). A senha do Po
   máxima (acompanha se a vida máxima mudar); com número, vale o número, até "Voltar à metade". Só o mestre muda
   (gatilho `travar_limiar_ferido`) e o Recuperar Foco usa o mesmo limite.
 - **Congelamento:** passou de `limite_congelado` (de cada ficha), o personagem congela no frio.
-- **Sinergia, Proteção e raça:** Sinergia é um contador da ficha; Proteção é a coluna `defesa`; raça (Errante, Pálido,
+- **Sinergia = Nível Cósmico (pedido do mestre, 23/12):** é um número só. A ficha nasce com a Sinergia igual ao nível,
+  subir ou descer de nível soma a diferença, ganhos (teste de Sinergia, só em combate) e gastos mexem nele, e quando o
+  mestre **encerra o combate** a Sinergia de todos da mesa volta ao nível. Quem faz isso é o banco (gatilho
+  `travas_sinergia_do_nivel` e `definir_combate`; `nivel_numero` lê "II" ou "2" e recusa o resto). A ficha mostra
+  "do Nível: N" quando o número está diferente. Fora do combate do app nada volta sozinho: ajusta-se no − e +.
+- **Proteção e raça:** Proteção é a coluna `defesa`; raça (Errante, Pálido,
   Sanguíneo) e os limites só o mestre muda.
 - **Cartas (`cartas.tipo`):** arquétipo (**até 3** por personagem), trauma (ativar custa **5 PE**), habilidade única
   (**1** por personagem) e caminho (habilidade de Caminho, com `caminho` e `nivel`, paga em **Sinergia**). Os limites
@@ -241,6 +246,7 @@ O usuário roda cada migration no **SQL Editor do Supabase** antes do push do c�
 | `20261223000000_mestre_cria_acesso` | O mestre cria o acesso e a ficha do jogador: `profiles.criado_por` (só o servidor grava; cada um só muda o próprio nome), `criar_ficha_para`; sai a política "criar ficha" e a função `entrar_campanha` | sim |
 | `20261223010000_retrato_e_memorias` | Só o mestre muda o retrato (gatilho próprio `travar_retrato`); o jogador lê só os itens do inventário dele e só as memórias desbloqueadas | sim |
 | `20261223020000_limiar_ferido` | Coluna `limiar_ferido` (só o mestre muda); `recuperar_foco` usa o mesmo limite. Rodar **antes** de publicar o app | sim |
+| `20261223030000_sinergia_do_nivel` | Sinergia acompanha o Nível Cósmico (nasce igual, sobe junto, volta ao encerrar o combate) e acerta as fichas existentes. Rodar **antes** de publicar o app | sim |
 
 ## Estado atual
 
@@ -322,12 +328,14 @@ deploy da Vercel falhou. Atualizado para 16.4.6. Se um deploy falhar do nada, ro
 
 **Pedidos do mestre que está testando (23/12)**
 - ~~Mudar os limites de Estável, Ferido e Instável~~ (feito: Ferido editável; Instável já era; Estável é o que sobra).
-- **Sinergia ligada ao Nível Cósmico:** a ficha começa com Sinergia igual ao nível, subir de nível soma 1, ganhos e
-  gastos mexem no mesmo número ("não tratar como duas coisas separadas"). Falta o mestre dizer **quando** ela volta ao
-  valor do nível (cada combate, cada sessão ou só quando mandar). Sugestão ainda não decidida: só o mestre mudar o nível.
+- ~~Sinergia ligada ao Nível Cósmico~~ (feito: volta ao nível quando o combate acaba). O jogador ainda muda o próprio nível (e com ele a Sinergia); sugestão não decidida:
+  só o mestre mudar.
 - **Itens, arquétipos e habilidade única alterando atributos sozinhos** (Proteção, PE máx., bônus de D20, característica):
-  o mestre preenche o efeito em campos (o app não interpreta o texto); efeito com condição segue só como texto. Falta o
-  mestre dizer se armadura e escudo valem por estar no inventário ou precisam ser equipados.
+  o mestre preenche o efeito em campos (o app não interpreta o texto); efeito com condição segue só como texto.
+  Respostas do mestre (23/12): o personagem tem **3 espaços "Equipado": arma, armadura e acessório** (primeiro falou em
+  2, depois corrigiu), e o item só muda a ficha se estiver equipado; **arquétipos e habilidades valem sozinhos**, sem
+  equipar. Ainda não decidido: o mestre escolher no Catálogo o espaço de cada item (resolve onde vai o escudo) e quem
+  equipa (sugestão: o jogador os próprios itens, e o mestre também).
 
 **Dependem do mestre / da mesa**
 - Se o RPG tiver um símbolo oficial diferente do sigilo das cartas: trocar `scripts/icone-origem.svg` e `components/Sigilo.tsx`
