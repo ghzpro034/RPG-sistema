@@ -16,6 +16,7 @@ const CAMPOS: Record<string, string> = {
   social: "Social",
   sinergia: "Sinergia",
   limiar_instavel: "Limiar de Instável",
+  limiar_ferido: "Limiar de Ferido",
   limite_congelado: "Limite de congelamento",
   raca: "Raça",
   espacos_comum: "Espaços Comum",
@@ -48,6 +49,7 @@ const CURTOS = new Set([
   "social",
   "sinergia",
   "limiar_instavel",
+  "limiar_ferido",
   "limite_congelado",
   "raca",
   "espacos_comum",
@@ -67,6 +69,8 @@ function descrever(a: Alteracao) {
   if (!rotulo) return null;
   if (a.campo === "enganou_morte") return { campo: rotulo, mudanca: a.para === "true" ? "usado" : "devolvido" };
   if (a.campo === "morto_em") return { campo: rotulo, mudanca: a.para ? "morreu" : "voltou do memorial" };
+  // sem número no limiar de Ferido vale a metade da vida
+  if (a.campo === "limiar_ferido") return { campo: rotulo, mudanca: `${a.de ?? "metade"} → ${a.para ?? "metade"}` };
   return { campo: rotulo, mudanca: CURTOS.has(a.campo) ? `${a.de} → ${a.para}` : "alterado" };
 }
 

@@ -18,8 +18,10 @@ export type Personagem = {
   congelado: number;
   /** congela no frio quando passa deste número (cada ficha tem o seu) */
   limite_congelado: number;
-  /** abaixo disto o personagem fica Instável (o Ferido é automático, abaixo de 50% da vida) */
+  /** abaixo disto o personagem fica Instável */
   limiar_instavel: number;
+  /** abaixo disto fica Ferido; nulo = automático, abaixo de 50% da vida. Só o mestre muda */
+  limiar_ferido: number | null;
   /** características em %: o D100 rola contra elas; o mestre digita */
   vigor: number;
   mental: number;

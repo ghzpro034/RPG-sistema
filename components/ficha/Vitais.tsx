@@ -5,13 +5,13 @@ import { cn } from "cn";
 import { Contador, Travado } from "@/components/ficha/campos";
 import { useFicha } from "@/components/ficha/contexto";
 import { Button } from "@/components/ui/button";
-import { EFEITO_DO_ESTADO, corDoEstado, estadoDe, fundoDoEstado, metadeDaVida, type Estado } from "@/lib/estado";
+import { EFEITO_DO_ESTADO, corDoEstado, estadoDe, fundoDoEstado, limiteDeFerido, type Estado } from "@/lib/estado";
 import type { Personagem } from "@/lib/ficha-tipos";
 
-// Compêndio: Ferido abaixo de 50% da vida; o limiar de Instável é de cada ficha; Morrendo em 0.
+// Ferido abaixo de 50% da vida (ou do número que o mestre pôs); Instável tem limiar próprio; Morrendo em 0.
 const LEGENDA: { estado: Estado; limite: (p: Personagem) => string }[] = [
-  { estado: "Estável", limite: (p) => `${metadeDaVida(p.vida_max)} ou mais` },
-  { estado: "Ferido", limite: (p) => `menos de ${metadeDaVida(p.vida_max)}` },
+  { estado: "Estável", limite: (p) => `${limiteDeFerido(p.vida_max, p.limiar_ferido)} ou mais` },
+  { estado: "Ferido", limite: (p) => `menos de ${limiteDeFerido(p.vida_max, p.limiar_ferido)}` },
   { estado: "Instável", limite: (p) => `menos de ${p.limiar_instavel}` },
   { estado: "Morrendo", limite: () => "0" },
 ];
@@ -25,7 +25,7 @@ function Rotulo({ children, className }: { children: React.ReactNode; className?
 // Coluna da esquerda da ficha: vida, estado, corrupção e congelado.
 export function Vitais({ id }: { id?: string }) {
   const { personagem: p, editando, travado, salvarDepois, morto, souMestre } = useFicha();
-  const estado = estadoDe(p.vida, p.vida_max, p.limiar_instavel);
+  const estado = estadoDe(p.vida, p.vida_max, p.limiar_instavel, p.limiar_ferido);
   // limites do estado e do frio: só o mestre mexe
   const editaLimites = editando && souMestre;
   const porcentagem = Math.max(0, Math.min(100, (p.vida / p.vida_max) * 100));
@@ -128,9 +128,25 @@ export function Vitais({ id }: { id?: string }) {
             );
           })}
         </ul>
-        {/* o limiar de Instável é de cada ficha; só o mestre muda */}
+        {/* os limites de Ferido e Instável são de cada ficha; só o mestre muda */}
         {editaLimites && (
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <Rotulo className="text-ferido">Ferido abaixo de</Rotulo>
+            <Contador
+              rotulo="limiar de Ferido"
+              valor={limiteDeFerido(p.vida_max, p.limiar_ferido)}
+              max={p.vida_max}
+              aoMudar={(limiar_ferido) => salvarDepois({ limiar_ferido })}
+            />
+            {p.limiar_ferido !== null && (
+              <Button variant="ghost" onClick={() => salvarDepois({ limiar_ferido: null })}>
+                Voltar à metade
+              </Button>
+            )}
+          </div>
+        )}
+        {editaLimites && (
+          <div className="flex flex-wrap items-center gap-3">
             <Rotulo className="text-instavel">Instável abaixo de</Rotulo>
             <Contador
               rotulo="limiar de Instável"

@@ -82,7 +82,7 @@ function Card({
   aoAplicarDano: (vida: number) => void;
 }) {
   const [confirmando, setConfirmando] = useState(false);
-  const estado = estadoDe(p.vida, p.vida_max, p.limiar_instavel);
+  const estado = estadoDe(p.vida, p.vida_max, p.limiar_instavel, p.limiar_ferido);
   const porcentagem = Math.max(0, Math.min(100, (p.vida / p.vida_max) * 100));
 
   return (
@@ -637,6 +637,6 @@ export function MesaAoVivo({ campanhaId, inicial }: { campanhaId: string; inicia
 
 // só os campos que o card mostra (o resto da linha não interessa aqui)
 function pick(p: Personagem) {
-  const { nome, vida, vida_max, pe, pe_max, corrupcao, defesa, congelado, limiar_instavel, limite_congelado, sinergia } = p;
-  return { nome, vida, vida_max, pe, pe_max, corrupcao, defesa, congelado, limiar_instavel, limite_congelado, sinergia };
+  const { nome, vida, vida_max, pe, pe_max, corrupcao, defesa, congelado, limiar_instavel, limiar_ferido, limite_congelado, sinergia } = p;
+  return { nome, vida, vida_max, pe, pe_max, corrupcao, defesa, congelado, limiar_instavel, limiar_ferido, limite_congelado, sinergia };
 }
