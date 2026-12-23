@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { MesaAoVivo } from "@/components/mesa/MesaAoVivo";
+import { NovoJogador } from "@/components/mesa/NovoJogador";
 import { carregarMesa } from "@/lib/mesa";
 import { obterSessao } from "@/lib/sessao";
 import { EsqueletoMesa } from "@/components/Estados";
@@ -20,10 +21,8 @@ async function Painel() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h1 className="text-3xl font-bold">{sessao.campanha.nome}</h1>
-        <p className="text-lg text-muted-foreground">
-          Código de convite:{" "}
-          <span className="font-heading text-xl text-ouro">{sessao.campanha.codigo_convite}</span>
-        </p>
+        {/* fica fora da Mesa (que remonta a cada carga) para o acesso recém-criado continuar na tela */}
+        <NovoJogador key={campanhaId} campanhaId={campanhaId} semFicha={dados.semFicha} />
       </div>
       <MesaAoVivo key={chave} campanhaId={sessao.campanha.id} inicial={dados} />
     </div>

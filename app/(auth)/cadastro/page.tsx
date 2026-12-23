@@ -4,10 +4,15 @@ import { Campo } from "@/components/Campo";
 import { Formulario } from "@/components/Formulario";
 import { Moldura } from "@/components/Moldura";
 
+// Só o mestre cria a própria conta aqui. O acesso do jogador quem cria é o mestre, na Mesa (Novo jogador).
 export default function CadastroPage() {
   return (
-    <Moldura titulo="Criar conta">
-      <Formulario acao={cadastrar} botao="Criar conta">
+    <Moldura titulo="Conta de mestre">
+      <p className="mb-5 text-center text-base text-muted-foreground">
+        Esta conta é para quem vai mestrar. Se você vai jogar, o mestre cria o seu acesso e passa o e-mail e a
+        senha.
+      </p>
+      <Formulario acao={cadastrar} botao="Criar conta de mestre">
         <Campo rotulo="Seu nome" name="nome" autoComplete="nickname" required />
         <Campo rotulo="E-mail" name="email" type="email" autoComplete="email" required />
         <Campo
