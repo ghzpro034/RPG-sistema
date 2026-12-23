@@ -158,7 +158,8 @@ acesso de um jogador (`lib/supabase/admin.ts`, decidido em 23/12). A senha do Po
 - **Memórias de arma (`memorias_item`):** cada uma tem nome, descrição e efeito, escritos pelo mestre no Catálogo.
   Limite pela raridade: **Comum 1, Incomum 3, Único 5** (`max_memorias_da_raridade`). **As estrelas ★ são as memórias**
   (confirmado em 25/11): acesas = desbloqueadas na ficha (`inventario.memorias_desbloqueadas`). O jogador só lê o texto
-  depois que o mestre desbloqueia.
+  depois que o mestre desbloqueia. Desde a migration `20261223010000`, é o banco que garante isso: o jogador recebe só
+  os itens do próprio inventário e só as memórias desbloqueadas (antes a tela escondia, mas os dados iam junto).
 - **Conhecimento:** lista fixa de 16 áreas; as dominantes ficam em destaque.
 - **Enganar a morte:** vem de carta (ex.: Agraciado); fica riscado depois de usado.
 
@@ -235,6 +236,7 @@ O usuário roda cada migration no **SQL Editor do Supabase** antes do push do c�
 | `20261129000000_mesa_correcoes` | Auditoria da Mesa: a vez guarda a pessoa (`combate_vez_de`, `vez_atual`, `marcar_vez`), "Começar" não zera combate em andamento, morte sai do grupo, `ajustar_vida` (−/+ por diferença) | sim |
 | `20261130000000_testes_d20` | Julgar o D20 (`rolagens.veredito`, `julgar_rolagem`) e pedir teste com CD visível ou secreta (`pedidos_teste`, `pedidos_cd_secreta`, `pedir_teste`, `responder_pedido`, `cancelar_pedido`); Refazer recalcula o veredito | sim |
 | `20261223000000_mestre_cria_acesso` | O mestre cria o acesso e a ficha do jogador: `profiles.criado_por` (só o servidor grava; cada um só muda o próprio nome), `criar_ficha_para`; sai a política "criar ficha" e a função `entrar_campanha` | sim |
+| `20261223010000_retrato_e_memorias` | Só o mestre muda o retrato (gatilho próprio `travar_retrato`); o jogador lê só os itens do inventário dele e só as memórias desbloqueadas | sim |
 
 ## Estado atual
 
@@ -258,6 +260,14 @@ o D20 com ✓/✗ e pede testes com CD visível ou secreta.
 `20261223000000_mestre_cria_acesso` foi rodada no mesmo dia. Ainda falta o teste com um mestre logado (lista abaixo).
 Para rodar o app local, a `SUPABASE_SECRET_KEY` também precisa estar no `.env.local` (secret key do Supabase, em
 Project Settings → API Keys). As funcionalidades sugeridas que faltam estão em Pendências.
+
+**Sessão simulada (23/12):** as 19 migrations num Postgres local que imita o Supabase (sem Docker), com o mestre e cinco
+jogadores, cada um na própria conexão. Regras, permissões, corridas de PE e combate passaram; as duas falhas sérias
+viraram a migration acima. Não cobre telas, login nem tempo real.
+
+**Lição (23/12):** a regra "só o mestre troca o retrato" sumiu em 25/11, quando a Fase A reescreveu `aplicar_travas`
+a partir de uma versão antiga. Quem reescrever essa função parte da última versão dela; regra nova de um campo só
+pode ir em gatilho próprio.
 
 **Lição (24/11):** o Supabase pausou entre 16 e 19/11 mesmo com o keep-alive antigo, porque a consulta recebia
 "sem permissão" e isso não contou como uso. O batimento precisa ser uma operação que dá certo (hoje, uma escrita).
@@ -299,6 +309,12 @@ deploy da Vercel falhou. Atualizado para 16.4.6. Se um deploy falhar do nada, ro
 - **B — Cartas:** no ar desde 25/11 (ver Regras do jogo).
 - **C — Inventário:** no ar desde 25/11 (ver Regras do jogo).
 - **D — Combate na Mesa:** no ar desde 26/11 (ver Regras do jogo).
+
+**Achados da sessão simulada (23/12), ainda abertos**
+- Qualquer conta nova (o `/cadastro` é aberto) lista o nome de todos os perfis (política "ler perfis").
+- O jogador ainda lê, direto pela API, todas as cartas do catálogo do mestre e consegue listar as imagens de itens e
+  cartas que não tem (`pode_ver_catalogo`).
+- `entregar_item` não trava a ficha: dois envios no mesmo instante passam do limite de espaços.
 
 **Dependem do mestre / da mesa**
 - Se o RPG tiver um símbolo oficial diferente do sigilo das cartas: trocar `scripts/icone-origem.svg` e `components/Sigilo.tsx`
