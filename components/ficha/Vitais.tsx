@@ -6,7 +6,7 @@ import { Contador, Travado } from "@/components/ficha/campos";
 import { useFicha } from "@/components/ficha/contexto";
 import { Button } from "@/components/ui/button";
 import { EFEITO_DO_ESTADO, corDoEstado, estadoDe, fundoDoEstado, limiteDeFerido, type Estado } from "@/lib/estado";
-import type { Personagem } from "@/lib/ficha-tipos";
+import { nivelEmNumero, type Personagem } from "@/lib/ficha-tipos";
 
 // Ferido abaixo de 50% da vida (ou do número que o mestre pôs); Instável tem limiar próprio; Morrendo em 0.
 const LEGENDA: { estado: Estado; limite: (p: Personagem) => string }[] = [
@@ -32,6 +32,7 @@ export function Vitais({ id }: { id?: string }) {
   const vidaMaxTravada = travado("vida_max");
   const congelado = p.congelado;
   const congelou = congelado > p.limite_congelado;
+  const nivel = nivelEmNumero(p.nivel);
 
   return (
     <section id={id} className="grid scroll-mt-16 grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2">
@@ -198,7 +199,7 @@ export function Vitais({ id }: { id?: string }) {
         </div>
 
         {/* Sinergia muda no meio do combate: − e + sempre à mão */}
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <Rotulo className="flex items-center gap-1.5 text-mental">
             <Sparkles className="size-4" aria-hidden /> Sinergia
           </Rotulo>
@@ -208,6 +209,10 @@ export function Vitais({ id }: { id?: string }) {
             desabilitado={morto}
             aoMudar={(sinergia) => salvarDepois({ sinergia })}
           />
+          {/* fora do nível por um teste de Sinergia ou um gasto: volta quando o combate acaba */}
+          {nivel !== null && p.sinergia !== nivel && (
+            <span className="text-base text-muted-foreground">do Nível: {nivel}</span>
+          )}
         </div>
 
         {/* a proteção (armadura) aparece no escudo do retrato; aqui só para editar */}
