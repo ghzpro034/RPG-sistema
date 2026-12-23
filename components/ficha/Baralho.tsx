@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useFicha } from "@/components/ficha/contexto";
 import { Button } from "@/components/ui/button";
-import { MAX_ARQUETIPOS, nomeDoCaminho, type Carta, type TipoCarta } from "@/lib/ficha-tipos";
+import { MAX_ARQUETIPOS, nomeDoCaminho, textoDoBonus, type Carta, type TipoCarta } from "@/lib/ficha-tipos";
 import { createClient } from "@/lib/supabase/client";
 import { Vazio } from "@/components/Estados";
 
@@ -238,6 +238,11 @@ export function Baralho({
                         <li key={efeito}>{efeito}</li>
                       ))}
                     </ul>
+                  )}
+                  {textoDoBonus(c.bonus_ficha) && (
+                    <p className="text-base text-muted-foreground">
+                      Soma na ficha: <span className="font-heading text-ouro">{textoDoBonus(c.bonus_ficha)}</span>
+                    </p>
                   )}
                   {c.custo && (
                     <p className="text-base text-muted-foreground">

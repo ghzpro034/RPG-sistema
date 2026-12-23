@@ -163,6 +163,16 @@ acesso de um jogador (`lib/supabase/admin.ts`, decidido em 23/12). A senha do Po
   no mesmo espaço; `entregar_item` recusa quando a raridade está cheia.
 - **Itens:** nome, raridade, **dano** (`dano`, ex.: "2D10"), bônus (`efeito`, ex.: "+6 de Resistência"), descrição e
   **criador** (`criador`).
+- **Itens equipados e efeitos (pedido do mestre, 23/12):** cada personagem tem **3 espaços "Equipado": arma, armadura
+  e acessório**. O mestre escolhe no Catálogo o espaço de cada item (é assim que se decide onde vai um escudo) e o que ele
+  soma; **o jogador equipa os próprios itens** (o mestre também). O item só muda a ficha enquanto equipado e com
+  quantidade acima de 0; **carta** (arquétipo, habilidade…) muda enquanto estiver na ficha, sem equipar.
+  Soma em: Proteção, Vida máx., PE máx., Vigor, Mental, Social e bônus de D20 (`bonus_ficha`). O efeito entra no
+  próprio número da ficha e o banco guarda quanto somou (`personagens.bonus_aplicado`), então ao guardar sai
+  exatamente isso e o que o mestre digitou à mão continua; rolagens, dano e travas não mudaram. Vida e PE atuais não
+  sobem ao equipar. Efeito com condição (ex.: "contra mortos-vivos") segue só como texto. Os arquétipos do Compêndio já
+  vêm com os números que o texto da carta diz (Criador, Rebelde, Bobo da Corte, Explorador, Órfão: +2 no D20; Amante:
+  +15 Social); o +1 Conhecimento do Sábio é um conhecimento a mais, não um bônus.
 - **Memórias de arma (`memorias_item`):** cada uma tem nome, descrição e efeito, escritos pelo mestre no Catálogo.
   Limite pela raridade: **Comum 1, Incomum 3, Único 5** (`max_memorias_da_raridade`). **As estrelas ★ são as memórias**
   (confirmado em 25/11): acesas = desbloqueadas na ficha (`inventario.memorias_desbloqueadas`). O jogador só lê o texto
@@ -247,6 +257,7 @@ O usuário roda cada migration no **SQL Editor do Supabase** antes do push do c�
 | `20261223010000_retrato_e_memorias` | Só o mestre muda o retrato (gatilho próprio `travar_retrato`); o jogador lê só os itens do inventário dele e só as memórias desbloqueadas | sim |
 | `20261223020000_limiar_ferido` | Coluna `limiar_ferido` (só o mestre muda); `recuperar_foco` usa o mesmo limite. Rodar **antes** de publicar o app | sim |
 | `20261223030000_sinergia_do_nivel` | Sinergia acompanha o Nível Cósmico (nasce igual, sobe junto, volta ao encerrar o combate) e acerta as fichas existentes. Rodar **antes** de publicar o app | sim |
+| `20261223040000_itens_equipados` | Espaço do item (arma, armadura, acessório), efeitos em itens e cartas, equipar, soma na ficha e números dos arquétipos. Rodar **antes** de publicar o app | sim |
 
 ## Estado atual
 
@@ -330,12 +341,9 @@ deploy da Vercel falhou. Atualizado para 16.4.6. Se um deploy falhar do nada, ro
 - ~~Mudar os limites de Estável, Ferido e Instável~~ (feito: Ferido editável; Instável já era; Estável é o que sobra).
 - ~~Sinergia ligada ao Nível Cósmico~~ (feito: volta ao nível quando o combate acaba). O jogador ainda muda o próprio nível (e com ele a Sinergia); sugestão não decidida:
   só o mestre mudar.
-- **Itens, arquétipos e habilidade única alterando atributos sozinhos** (Proteção, PE máx., bônus de D20, característica):
-  o mestre preenche o efeito em campos (o app não interpreta o texto); efeito com condição segue só como texto.
-  Respostas do mestre (23/12): o personagem tem **3 espaços "Equipado": arma, armadura e acessório** (primeiro falou em
-  2, depois corrigiu), e o item só muda a ficha se estiver equipado; **arquétipos e habilidades valem sozinhos**, sem
-  equipar. Ainda não decidido: o mestre escolher no Catálogo o espaço de cada item (resolve onde vai o escudo) e quem
-  equipa (sugestão: o jogador os próprios itens, e o mestre também).
+- ~~Itens, arquétipos e habilidade única alterando atributos sozinhos~~ (feito: ver "Itens equipados e efeitos").
+  Depois de publicado, o mestre preenche no Catálogo o espaço e os efeitos de
+  cada item, e **tira da ficha o que já tinha somado à mão**, para não contar duas vezes.
 
 **Dependem do mestre / da mesa**
 - Se o RPG tiver um símbolo oficial diferente do sigilo das cartas: trocar `scripts/icone-origem.svg` e `components/Sigilo.tsx`
