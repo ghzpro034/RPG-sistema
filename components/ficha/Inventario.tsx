@@ -10,7 +10,6 @@ import { useRolador } from "@/components/ficha/rolador";
 import { Button } from "@/components/ui/button";
 import { facesDoDano } from "@/lib/combate";
 import {
-  COLUNA_ESPACOS,
   ESPACOS_DE_EQUIPAR,
   RARIDADES,
   textoDoBonus,
@@ -49,7 +48,7 @@ export function Inventario({ inicial, aoMudar }: { inicial: ItemInventario[]; ao
   const confirmados = useRef(inicial);
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const [confirmando, setConfirmando] = useState<string | null>(null);
-  // os espaços de cada raridade são da ficha; só o mestre muda
+  // o total de espaços é da ficha; só o mestre muda
   const editaEspacos = editando && souMestre;
 
   useEffect(() => {
@@ -101,7 +100,11 @@ export function Inventario({ inicial, aoMudar }: { inicial: ItemInventario[]; ao
     await Promise.all([aoMudar(), sincronizar()]);
   }
 
-  const total = RARIDADES.reduce((n, r) => n + personagem[COLUNA_ESPACOS[r.valor]], 0);
+  const total = personagem.espacos;
+  const vazios = Math.max(0, total - itens.length);
+  // um inventário só; dentro dele os itens ficam do Comum ao Único
+  const ordem = (r: Raridade) => RARIDADES.findIndex((x) => x.valor === r);
+  const emOrdem = [...itens].sort((a, b) => ordem(a.item.raridade) - ordem(b.item.raridade));
 
   return (
     <div className="flex flex-col gap-5">
@@ -147,155 +150,131 @@ export function Inventario({ inicial, aoMudar }: { inicial: ItemInventario[]; ao
         </ul>
       </section>
 
-      {/* um bloco por raridade, como na ficha física: os itens e os espaços vazios tracejados */}
-      {RARIDADES.map((raridade) => {
-        const coluna = COLUNA_ESPACOS[raridade.valor];
-        const espacos = personagem[coluna];
-        const daRaridade = itens.filter((i) => i.item.raridade === raridade.valor);
-        const vazios = Math.max(0, espacos - daRaridade.length);
-        if (!espacos && !daRaridade.length && !editaEspacos) return null;
-        return (
-          <section key={raridade.valor} className="flex flex-col gap-2" aria-label={`Itens ${raridade.nome}`}>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <h3 className={cn("flex items-center gap-2 font-rotulo text-sm tracking-[0.25em] uppercase", raridade.cor)}>
-                <span className={cn("size-3 rounded-full", raridade.fundo)} aria-hidden />
-                {raridade.nome}
-              </h3>
-              {editaEspacos ? (
-                <span className="flex items-center gap-2 text-sm text-muted-foreground">
-                  espaços
-                  <Contador
-                    rotulo={`espaços ${raridade.nome}`}
-                    valor={espacos}
-                    max={20}
-                    aoMudar={(n) => salvarDepois({ [coluna]: n })}
-                  />
-                </span>
-              ) : (
-                <span className="text-sm text-muted-foreground tabular-nums">
-                  {daRaridade.length}/{espacos}
-                </span>
+      {editaEspacos && (
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="font-rotulo text-xs tracking-[0.25em] text-muted-foreground uppercase">Espaços</span>
+          <Contador rotulo="espaços do inventário" valor={total} max={60} aoMudar={(espacos) => salvarDepois({ espacos })} />
+        </div>
+      )}
+
+      {/* os itens e, depois, os espaços livres tracejados: qualquer raridade ocupa qualquer espaço */}
+      <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2" aria-label="Itens">
+        {emOrdem.map(({ id, quantidade, memorias_desbloqueadas, equipado, item }) => {
+          const raridade = RARIDADES[ordem(item.raridade)];
+          return (
+            <li
+              key={id}
+              className={cn(
+                "moldura-carta flex flex-col gap-3 rounded-xl bg-card p-4 text-white/40",
+                quantidade === 0 && "opacity-60",
               )}
-            </div>
-            <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
-              {daRaridade.map(({ id, quantidade, memorias_desbloqueadas, equipado, item }) => (
-                <li
-                  key={id}
-                  className={cn(
-                    "moldura-carta flex flex-col gap-3 rounded-xl bg-card p-4 text-white/40",
-                    quantidade === 0 && "opacity-60",
+            >
+              <div className="flex gap-3 text-foreground">
+                <div className={cn("size-20 shrink-0 overflow-hidden rounded-md border-2 bg-secondary", raridade.borda)}>
+                  {item.imagemUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element -- URL assinada do Supabase
+                    <img src={item.imagemUrl} alt="" className="size-full object-cover" />
                   )}
-                >
-                  <div className="flex gap-3 text-foreground">
-                    <div className={cn("size-20 shrink-0 overflow-hidden rounded-md border-2 bg-secondary", raridade.borda)}>
-                      {item.imagemUrl && (
-                        // eslint-disable-next-line @next/next/no-img-element -- URL assinada do Supabase
-                        <img src={item.imagemUrl} alt="" className="size-full object-cover" />
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <h4 className={cn("text-xl leading-tight break-words", raridade.cor)} title={raridade.nome}>
-                        {item.nome}
-                      </h4>
-                      {/* o dano em destaque, como "D10 de DANO" na ficha */}
-                      {item.dano && (
-                        <p className="text-lg font-bold text-instavel tabular-nums">
-                          {item.dano} <span className="font-rotulo text-xs tracking-[0.2em] uppercase">de dano</span>
-                        </p>
-                      )}
-                      {item.efeito && <p className="font-heading text-base text-ouro">{item.efeito}</p>}
-                      <Estrelas total={item.max_memorias} acesas={memorias_desbloqueadas} className="mt-1" />
-                    </div>
-                  </div>
-                  {item.descricao && <p className="text-base leading-snug text-muted-foreground">{item.descricao}</p>}
-                  {item.equipa && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-foreground">
-                      <p className="min-w-0 text-base leading-snug text-muted-foreground">
-                        {ESPACOS_DE_EQUIPAR.find((e) => e.valor === item.equipa)?.nome}
-                        {textoDoBonus(item.bonus_ficha) && <span className="text-ouro"> · {textoDoBonus(item.bonus_ficha)}</span>}
-                      </p>
-                      {!morto && (
-                        <Button
-                          variant={equipado ? "outline" : "default"}
-                          size="lg"
-                          className="h-11 font-heading"
-                          disabled={quantidade === 0}
-                          onClick={() => equipar(id, !equipado)}
-                        >
-                          {equipado ? "Desequipar" : "Equipar"}
-                        </Button>
-                      )}
-                    </div>
-                  )}
-                  {/* o dado de dano do item: normal, perna (desvantagem) ou cabeça (crítico, o máximo) */}
-                  {item.dano && !morto && !editando && (
-                    <div className="flex flex-wrap gap-2 text-foreground">
-                      <Button variant="outline" size="lg" className="h-11" disabled={rolando} onClick={() => rolarDano(id, "normal", facesDoDano(item.dano))}>
-                        <Dices /> Dano {item.dano}
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="lg"
-                        className="h-11"
-                        disabled={rolando}
-                        onClick={() => rolarDano(id, "desvantagem", facesDoDano(item.dano))}
-                        title="Tiro na perna: rola duas vezes e vale o menor"
-                      >
-                        Desvantagem
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="lg"
-                        className="h-11 text-ouro"
-                        disabled={rolando}
-                        onClick={() => rolarDano(id, "critico", facesDoDano(item.dano))}
-                        title="Tiro na cabeça: dano máximo"
-                      >
-                        Crítico
-                      </Button>
-                    </div>
-                  )}
-                  {item.criador && (
-                    <p className="font-rotulo text-xs tracking-[0.2em] text-muted-foreground uppercase">
-                      Criado por <span className="text-foreground">{item.criador}</span>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className={cn("font-rotulo text-xs tracking-[0.2em] uppercase", raridade.cor)}>{raridade.nome}</p>
+                  <h4 className={cn("text-xl leading-tight break-words", raridade.cor)}>
+                    {item.nome}
+                  </h4>
+                  {/* o dano em destaque, como "D10 de DANO" na ficha */}
+                  {item.dano && (
+                    <p className="text-lg font-bold text-instavel tabular-nums">
+                      {item.dano} <span className="font-rotulo text-xs tracking-[0.2em] uppercase">de dano</span>
                     </p>
                   )}
-                  <div className="flex items-center justify-between gap-2 text-foreground">
-                    <Contador
-                      rotulo={`quantidade de ${item.nome}`}
-                      valor={quantidade}
-                      desabilitado={morto}
-                      aoMudar={(q) => mudarQuantidade(id, q)}
-                    />
-                    {/* o mestre remove direto; o player só no modo edição */}
-                    {(editando || (souMestre && !morto)) &&
-                      (confirmando === id ? (
-                        <Button variant="destructive" size="lg" className="h-11" onClick={() => remover(id)} onBlur={() => setConfirmando(null)}>
-                          Remover mesmo
-                        </Button>
-                      ) : (
-                        <Button variant="ghost" size="lg" className="h-11" onClick={() => setConfirmando(id)} aria-label={`Remover ${item.nome}`}>
-                          <Trash2 /> Remover
-                        </Button>
-                      ))}
-                  </div>
-                </li>
-              ))}
-              {Array.from({ length: vazios }, (_, n) => (
-                <li
-                  key={`vazio-${n}`}
-                  className={cn(
-                    "flex min-h-14 items-center justify-center rounded-xl border-2 border-dashed text-base text-muted-foreground/60",
-                    raridade.borda,
+                  {item.efeito && <p className="font-heading text-base text-ouro">{item.efeito}</p>}
+                  <Estrelas total={item.max_memorias} acesas={memorias_desbloqueadas} className="mt-1" />
+                </div>
+              </div>
+              {item.descricao && <p className="text-base leading-snug text-muted-foreground">{item.descricao}</p>}
+              {item.equipa && (
+                <div className="flex flex-wrap items-center justify-between gap-2 text-foreground">
+                  <p className="min-w-0 text-base leading-snug text-muted-foreground">
+                    {ESPACOS_DE_EQUIPAR.find((e) => e.valor === item.equipa)?.nome}
+                    {textoDoBonus(item.bonus_ficha) && <span className="text-ouro"> · {textoDoBonus(item.bonus_ficha)}</span>}
+                  </p>
+                  {!morto && (
+                    <Button
+                      variant={equipado ? "outline" : "default"}
+                      size="lg"
+                      className="h-11 font-heading"
+                      disabled={quantidade === 0}
+                      onClick={() => equipar(id, !equipado)}
+                    >
+                      {equipado ? "Desequipar" : "Equipar"}
+                    </Button>
                   )}
-                >
-                  Espaço {raridade.nome.toLowerCase()} vazio
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      })}
+                </div>
+              )}
+              {/* o dado de dano do item: normal, perna (desvantagem) ou cabeça (crítico, o máximo) */}
+              {item.dano && !morto && !editando && (
+                <div className="flex flex-wrap gap-2 text-foreground">
+                  <Button variant="outline" size="lg" className="h-11" disabled={rolando} onClick={() => rolarDano(id, "normal", facesDoDano(item.dano))}>
+                    <Dices /> Dano {item.dano}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="lg"
+                    className="h-11"
+                    disabled={rolando}
+                    onClick={() => rolarDano(id, "desvantagem", facesDoDano(item.dano))}
+                    title="Tiro na perna: rola duas vezes e vale o menor"
+                  >
+                    Desvantagem
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="lg"
+                    className="h-11 text-ouro"
+                    disabled={rolando}
+                    onClick={() => rolarDano(id, "critico", facesDoDano(item.dano))}
+                    title="Tiro na cabeça: dano máximo"
+                  >
+                    Crítico
+                  </Button>
+                </div>
+              )}
+              {item.criador && (
+                <p className="font-rotulo text-xs tracking-[0.2em] text-muted-foreground uppercase">
+                  Criado por <span className="text-foreground">{item.criador}</span>
+                </p>
+              )}
+              <div className="flex items-center justify-between gap-2 text-foreground">
+                <Contador
+                  rotulo={`quantidade de ${item.nome}`}
+                  valor={quantidade}
+                  desabilitado={morto}
+                  aoMudar={(q) => mudarQuantidade(id, q)}
+                />
+                {/* o mestre remove direto; o player só no modo edição */}
+                {(editando || (souMestre && !morto)) &&
+                  (confirmando === id ? (
+                    <Button variant="destructive" size="lg" className="h-11" onClick={() => remover(id)} onBlur={() => setConfirmando(null)}>
+                      Remover mesmo
+                    </Button>
+                  ) : (
+                    <Button variant="ghost" size="lg" className="h-11" onClick={() => setConfirmando(id)} aria-label={`Remover ${item.nome}`}>
+                      <Trash2 /> Remover
+                    </Button>
+                  ))}
+              </div>
+            </li>
+          );
+        })}
+        {Array.from({ length: vazios }, (_, n) => (
+          <li
+            key={`vazio-${n}`}
+            className="flex min-h-14 items-center justify-center rounded-xl border-2 border-dashed border-white/20 text-base text-muted-foreground/60"
+          >
+            Espaço vazio
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
