@@ -36,7 +36,7 @@ export function Vitais({ id }: { id?: string }) {
   const somado = textoDoBonus(p.bonus_aplicado);
 
   return (
-    <section id={id} className="grid scroll-mt-16 grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2">
+    <section id={id} className="grid scroll-mt-(--barra) grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2">
       {/* Vida: − e + sempre à mão, é o que mais muda durante a sessão */}
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-3">

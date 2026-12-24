@@ -1,8 +1,9 @@
 "use client";
 
-import { Check, Dices, HeartPulse, Layers, Loader2, Pencil, Skull, TriangleAlert } from "lucide-react";
+import { Check, Dices, HeartPulse, Layers, Loader2, Pencil, ScrollText, Skull, Swords, TriangleAlert } from "lucide-react";
 import { cn } from "cn";
 import { Atributos } from "@/components/ficha/Atributos";
+import { ALVO_COMBATE, ALVO_PEDIDOS, AvisosProvider, useAvisos } from "@/components/ficha/avisos";
 import { Divisor } from "@/components/Divisor";
 import { Baralho } from "@/components/ficha/Baralho";
 import { Combate } from "@/components/ficha/Combate";
@@ -29,8 +30,8 @@ const TEXTO_STATUS: Record<StatusSalvamento, string> = {
   erro: "Não salvou",
 };
 
-// os três pontos da ficha que o jogador mais procura durante a sessão (as seções têm scroll-mt para não
-// ficarem debaixo da barra)
+// os três pontos da ficha que o jogador mais procura durante a sessão (as seções têm scroll-mt-(--barra) para
+// não ficarem debaixo da barra)
 const ALVO_VIDA = "ficha-vida";
 const ALVO_DADO = "ficha-dado";
 const ALVO_CARTAS = "ficha-cartas";
@@ -66,6 +67,29 @@ function Atalho({
   );
 }
 
+// Segunda linha da barra: o que pede ação agora, mesmo com a ficha rolada lá embaixo.
+function AvisosDaBarra() {
+  const { minhaVez, pedidos } = useAvisos();
+  if (!minhaVez && !pedidos.length) return null;
+  const botao =
+    "flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg border border-ouro bg-ouro/15 px-2 font-heading text-lg text-ouro active:bg-ouro/30";
+  return (
+    <div className="flex gap-1.5 pb-1 motion-safe:animate-entrar">
+      {minhaVez && (
+        <button type="button" onClick={() => irPara(ALVO_COMBATE)} className={botao}>
+          <Swords className="size-4 shrink-0" aria-hidden /> É a sua vez!
+        </button>
+      )}
+      {pedidos.length > 0 && (
+        <button type="button" onClick={() => irPara(ALVO_PEDIDOS)} className={botao}>
+          <ScrollText className="size-4 shrink-0" aria-hidden />
+          {pedidos.length === 1 ? "Teste pedido" : `${pedidos.length} testes`}
+        </button>
+      )}
+    </div>
+  );
+}
+
 // Presa no topo: no celular a vida e o dado ficam a mais de duas telas de rolagem, então a barra mostra a vida e
 // o PE o tempo todo e leva a cada parte com um toque. Editando, ela guarda o "Concluir".
 function BarraFixa() {
@@ -84,46 +108,49 @@ function BarraFixa() {
   }
   const estado = estadoDe(personagem.vida, personagem.vida_max, personagem.limiar_instavel, personagem.limiar_ferido);
   return (
-    <div className="sticky top-0 z-10 -mx-4 flex items-center gap-2 border-b border-border/60 bg-background/90 px-4 py-1 backdrop-blur sm:py-2">
-      {editando ? (
-        <p className="min-w-0 flex-1 text-base text-muted-foreground">Editando a ficha</p>
-      ) : (
-        <nav aria-label="Atalhos da ficha" className="flex min-w-0 flex-1 items-center gap-1.5">
-          <Atalho alvo={ALVO_VIDA} rotulo={`Ir para a vida: ${personagem.vida} de ${personagem.vida_max}, ${estado}`}>
-            <HeartPulse className={cn("size-4", corDoEstado[estado])} aria-hidden />
-            <span className="font-heading text-lg tabular-nums">
-              {personagem.vida}/{personagem.vida_max}
-            </span>
-          </Atalho>
-          <Atalho alvo={ALVO_DADO} rotulo={`Ir para o dado: ${personagem.pe} de ${personagem.pe_max} PE`}>
-            <Dices className="size-4 text-ouro" aria-hidden />
-            <span className="hidden min-[400px]:inline">Dado</span>
-            <span className="font-heading text-lg text-ouro tabular-nums">
-              <span className="font-sans text-sm">PE</span> {personagem.pe}
-            </span>
-          </Atalho>
-          <Atalho alvo={ALVO_CARTAS} rotulo="Ir para as cartas e o inventário" className="hidden min-[360px]:flex">
-            <Layers className="size-4" aria-hidden />
-            <span className="hidden min-[400px]:inline">Cartas</span>
-          </Atalho>
-        </nav>
-      )}
-      {/* no celular só o ícone, para a barra caber; o texto fica para leitores de tela */}
-      <span className="flex shrink-0 items-center gap-1.5 text-base text-muted-foreground" aria-live="polite">
-        {status === "salvando" && <Loader2 className="size-4 animate-spin" aria-hidden />}
-        {status === "erro" && <TriangleAlert className="size-4 text-instavel" aria-hidden />}
-        <span className={cn(status === "erro" ? "text-instavel" : "sr-only sm:not-sr-only")}>{TEXTO_STATUS[status]}</span>
-      </span>
-      <Button
-        variant={editando ? "default" : "outline"}
-        size="lg"
-        className="h-11 min-w-11 shrink-0 font-heading"
-        aria-label={editando ? "Concluir a edição" : "Editar ficha"}
-        onClick={() => setEditando(!editando)}
-      >
-        {editando ? <Check /> : <Pencil />}
-        {editando ? "Concluir" : <span className="hidden sm:inline">Editar ficha</span>}
-      </Button>
+    <div className="sticky top-0 z-10 -mx-4 border-b border-border/60 bg-background/90 px-4 backdrop-blur">
+      <div className="flex items-center gap-2 py-1 sm:py-2">
+        {editando ? (
+          <p className="min-w-0 flex-1 text-base text-muted-foreground">Editando a ficha</p>
+        ) : (
+          <nav aria-label="Atalhos da ficha" className="flex min-w-0 flex-1 items-center gap-1.5">
+            <Atalho alvo={ALVO_VIDA} rotulo={`Ir para a vida: ${personagem.vida} de ${personagem.vida_max}, ${estado}`}>
+              <HeartPulse className={cn("size-4", corDoEstado[estado])} aria-hidden />
+              <span className="font-heading text-lg tabular-nums">
+                {personagem.vida}/{personagem.vida_max}
+              </span>
+            </Atalho>
+            <Atalho alvo={ALVO_DADO} rotulo={`Ir para o dado: ${personagem.pe} de ${personagem.pe_max} PE`}>
+              <Dices className="size-4 text-ouro" aria-hidden />
+              <span className="hidden min-[400px]:inline">Dado</span>
+              <span className="font-heading text-lg text-ouro tabular-nums">
+                <span className="font-sans text-sm">PE</span> {personagem.pe}
+              </span>
+            </Atalho>
+            <Atalho alvo={ALVO_CARTAS} rotulo="Ir para as cartas e o inventário" className="hidden min-[360px]:flex">
+              <Layers className="size-4" aria-hidden />
+              <span className="hidden min-[400px]:inline">Cartas</span>
+            </Atalho>
+          </nav>
+        )}
+        {/* no celular só o ícone, para a barra caber; o texto fica para leitores de tela */}
+        <span className="flex shrink-0 items-center gap-1.5 text-base text-muted-foreground" aria-live="polite">
+          {status === "salvando" && <Loader2 className="size-4 animate-spin" aria-hidden />}
+          {status === "erro" && <TriangleAlert className="size-4 text-instavel" aria-hidden />}
+          <span className={cn(status === "erro" ? "text-instavel" : "sr-only sm:not-sr-only")}>{TEXTO_STATUS[status]}</span>
+        </span>
+        <Button
+          variant={editando ? "default" : "outline"}
+          size="lg"
+          className="h-11 min-w-11 shrink-0 font-heading"
+          aria-label={editando ? "Concluir a edição" : "Editar ficha"}
+          onClick={() => setEditando(!editando)}
+        >
+          {editando ? <Check /> : <Pencil />}
+          {editando ? "Concluir" : <span className="hidden sm:inline">Editar ficha</span>}
+        </Button>
+      </div>
+      <AvisosDaBarra />
     </div>
   );
 }
@@ -146,14 +173,14 @@ function Conteudo({ dados }: { dados: DadosFicha }) {
       <Pedidos />
       <Cabecalho retratoInicial={dados.retratoUrl} cartas={ao.cartas} />
       {/* só aparece durante o combate da mesa aberta */}
-      <Combate campanhaAtual={dados.campanhaAtual} atributos={dados.atributos} />
+      <Combate atributos={dados.atributos} inventario={ao.inventario} />
       <Divisor />
       <Vitais id={ALVO_VIDA} />
       <Divisor />
       <Atributos id={ALVO_DADO} inicial={dados.atributos} />
       <Divisor />
 
-      <Tabs id={ALVO_CARTAS} defaultValue="baralho" className="scroll-mt-16 gap-4">
+      <Tabs id={ALVO_CARTAS} defaultValue="baralho" className="scroll-mt-(--barra) gap-4">
         {/* todas as abas à vista, sem rolar para o lado: 2 colunas no celular, 3 no tablet, uma linha no PC */}
         <TabsList className="grid! h-auto! w-full grid-cols-2 gap-1 sm:grid-cols-3 lg:flex! lg:flex-nowrap">
           <TabsTrigger value="baralho" className="h-11 px-3 text-base lg:flex-1">Baralho</TabsTrigger>
@@ -210,16 +237,31 @@ function Conteudo({ dados }: { dados: DadosFicha }) {
   );
 }
 
+// --barra: a altura que a barra presa ocupa (maior quando tem aviso), para os atalhos não esconderem o título
+function Corpo({ dados }: { dados: DadosFicha }) {
+  const { minhaVez, pedidos } = useAvisos();
+  return (
+    // pb-28: espaço para o painel do resultado, que fica preso embaixo
+    <div
+      className={cn(
+        "flex flex-col gap-8 pb-28",
+        minhaVez || pedidos.length ? "[--barra:7rem]" : "[--barra:4rem]",
+      )}
+    >
+      <BarraFixa />
+      {dados.souMestre && !dados.personagem.morto_em && <Travas />}
+      <Conteudo dados={dados} />
+    </div>
+  );
+}
+
 export function Ficha({ dados }: { dados: DadosFicha }) {
   return (
     <FichaProvider inicial={dados.personagem} souMestre={dados.souMestre}>
       <RoladorProvider campanhaAtual={dados.campanhaAtual}>
-        {/* pb-28: espaço para o painel do resultado, que fica preso embaixo */}
-        <div className="flex flex-col gap-8 pb-28">
-          <BarraFixa />
-          {dados.souMestre && !dados.personagem.morto_em && <Travas />}
-          <Conteudo dados={dados} />
-        </div>
+        <AvisosProvider campanhaAtual={dados.campanhaAtual}>
+          <Corpo dados={dados} />
+        </AvisosProvider>
         <PainelResultado />
       </RoladorProvider>
     </FichaProvider>

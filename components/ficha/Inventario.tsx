@@ -1,14 +1,13 @@
 "use client";
 
-import { Dices, Star, Trash2 } from "lucide-react";
+import { Star, Trash2 } from "lucide-react";
 import { cn } from "cn";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Contador } from "@/components/ficha/campos";
 import { useFicha } from "@/components/ficha/contexto";
-import { useRolador } from "@/components/ficha/rolador";
+import { BotoesDeDano } from "@/components/ficha/Dano";
 import { Button } from "@/components/ui/button";
-import { facesDoDano } from "@/lib/combate";
 import {
   ESPACOS_DE_EQUIPAR,
   RARIDADES,
@@ -41,7 +40,6 @@ export function Estrelas({ total, acesas, className }: { total: number; acesas: 
 
 export function Inventario({ inicial, aoMudar }: { inicial: ItemInventario[]; aoMudar: () => Promise<void> }) {
   const { personagem, editando, setStatus, salvarDepois, morto, souMestre, sincronizar } = useFicha();
-  const { rolarDano, rolando } = useRolador();
   const dentes = personagem.dentes ?? 0;
   const supabase = useMemo(() => createClient(), []);
   const [itens, setItens] = useState(inicial);
@@ -211,34 +209,7 @@ export function Inventario({ inicial, aoMudar }: { inicial: ItemInventario[]; ao
                   )}
                 </div>
               )}
-              {/* o dado de dano do item: normal, perna (desvantagem) ou cabeça (crítico, o máximo) */}
-              {item.dano && !morto && !editando && (
-                <div className="flex flex-wrap gap-2 text-foreground">
-                  <Button variant="outline" size="lg" className="h-11" disabled={rolando} onClick={() => rolarDano(id, "normal", facesDoDano(item.dano))}>
-                    <Dices /> Dano {item.dano}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="lg"
-                    className="h-11"
-                    disabled={rolando}
-                    onClick={() => rolarDano(id, "desvantagem", facesDoDano(item.dano))}
-                    title="Tiro na perna: rola duas vezes e vale o menor"
-                  >
-                    Desvantagem
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="lg"
-                    className="h-11 text-ouro"
-                    disabled={rolando}
-                    onClick={() => rolarDano(id, "critico", facesDoDano(item.dano))}
-                    title="Tiro na cabeça: dano máximo"
-                  >
-                    Crítico
-                  </Button>
-                </div>
-              )}
+              {item.dano && !morto && !editando && <BotoesDeDano inventarioId={id} dano={item.dano} />}
               {item.criador && (
                 <p className="font-rotulo text-xs tracking-[0.2em] text-muted-foreground uppercase">
                   Criado por <span className="text-foreground">{item.criador}</span>
