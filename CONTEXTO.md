@@ -247,7 +247,7 @@ O usuário roda cada migration no **SQL Editor do Supabase** antes do push do c�
 | `20261030070000_morte` | Morte, memorial, reviver | sim |
 | `20261030080000_retratos` | Só o mestre envia retratos | sim |
 | `20261030090000_retratos_passo_a_passo` | Correção das regras de retrato | sim |
-| `20261030100000_limpeza_imagens` | Bucket aceita só WebP até 1 MB; fila e limpeza de imagens sem uso | sim |
+| `20261030100000_limpeza_imagens` | Bucket aceita só WebP até 1 MB; fila e limpeza de imagens sem uso | não valeu (o editor cortou o script); substituída pela `20261223070000` |
 | `20261124000000_manter_vivo` | Tabela `batimentos` e RPC `manter_vivo` (aberta a anon) para o Supabase não pausar | sim |
 | `20261125000000_sistema_fase_a` | Sistema novo na ficha: Vigor, Criar, características, bônus de D20, `rolar_d100` na característica, `rolar_d20`, limiares por ficha, Sinergia, raça | sim |
 | `20261126000000_sistema_fase_b` | Cartas do sistema novo: tipo caminho (era revolta), custos em PE/Sinergia, arte, 19 cartas do Compêndio no catálogo, limites do baralho, `usar_carta` e `usos_carta`, Caminho da ficha só pelo mestre | sim |
@@ -262,6 +262,7 @@ O usuário roda cada migration no **SQL Editor do Supabase** antes do push do c�
 | `20261223040000_itens_equipados` | Espaço do item (arma, armadura, acessório), efeitos em itens e cartas, equipar, soma na ficha e números dos arquétipos. Rodar **antes** de publicar o app | sim |
 | `20261223050000_inventario_unico` | Coluna `espacos` (total; só o mestre muda), que começa com a soma dos três; `entregar_item` conta o total e trava a ficha. Rodar **antes** de publicar o app | sim |
 | `20261223060000_perfis_e_catalogo` | Fecha os vazamentos da sessão simulada: cada um lê só o próprio perfil, o de quem está numa mesa com ele e (o mestre) o dos jogadores que criou ou que têm ficha numa mesa dele (`pode_ver_perfil`); o jogador lê só as cartas do próprio baralho e só as imagens dos itens do inventário e das cartas do baralho dele (`pode_ver_catalogo` pelo caminho inteiro); a regra antiga da pasta da mesa vale só para retratos | sim |
+| `20261223070000_limpeza_imagens_de_novo` | Reinstala a limpeza de imagens (a de 30/10 não estava no banco de produção): fila `imagens_descartadas`, `imagens_para_apagar`, `pode_descartar_imagem`, gatilho ao apagar mesa e o limite do bucket (só WebP até 1 MB). Pode rodar mais de uma vez; termina com uma conferência de 8 linhas "ok" | sim (8 de 8 "ok" em 23/12) |
 
 ## Estado atual
 
@@ -294,6 +295,13 @@ viraram a migration acima. Não cobre telas, login nem tempo real.
 a partir de uma versão antiga. Quem reescrever essa função parte da última versão dela; regra nova de um campo só
 pode ir em gatilho próprio.
 
+**Lição (23/12):** a migration `limpeza_imagens` (30/10) estava marcada como rodada, mas a tabela e as funções dela
+não existiam no banco: a Mesa recebia 404 de `imagens_para_apagar` e as imagens sem uso nunca foram apagadas. A causa:
+o SQL Editor do Supabase corta o script dentro de uma função que tenha um array vazio escrito com colchetes
+(`array` + `[]` + `::text[]`) e dá "unterminated dollar-quoted string". Escreva o vazio como `'{}'::text[]` e evite
+`array(select ...)` (use `coalesce((select array_agg(...)), '{}')`). Migrations novas terminam com uma conferência
+(`select` com "ok" por item) para o mestre ver que tudo ficou no banco.
+
 **Lição (24/11):** o Supabase pausou entre 16 e 19/11 mesmo com o keep-alive antigo, porque a consulta recebia
 "sem permissão" e isso não contou como uso. O batimento precisa ser uma operação que dá certo (hoje, uma escrita).
 `CRON_SECRET` já está criada na Vercel (Production).
@@ -306,8 +314,8 @@ O ping passou a ser de 6 em 6 horas. Se o keep-alive do GitHub falhar com `Could
 deploy da Vercel falhou. Atualizado para 16.4.6. Se um deploy falhar do nada, rode `npm run build` local e procure esse erro.
 
 **Ainda não testado logado:**
-- Os perfis e o catálogo fechados (migration `perfis_e_catalogo`): a Mesa do mestre mostra o nome dos jogadores e do
-  memorial, o jogador vê na ficha a imagem das cartas e dos itens dele, e os colegas da mesa aparecem com o nome.
+- Os colegas da mesa com o nome, depois da migration `perfis_e_catalogo` (o resto dela foi testado logado em 23/12:
+  nomes na Mesa e no memorial, e o jogador vendo só a carta, o item e a imagem dele, também direto pela API).
 - O acesso criado pelo mestre: "Novo jogador" na Mesa (a ficha aparece na mesa e o jogador entra com o usuário e a
   senha), usuário repetido (deve recusar sem criar nada), usuário digitado com maiúscula (deve entrar igual), uma conta
   antiga entrando com o e-mail no campo Usuário, `/cadastro` com usuário, ficha nova para quem está no memorial ("Já tem acesso"), a
