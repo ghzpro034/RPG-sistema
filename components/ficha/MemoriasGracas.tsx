@@ -134,7 +134,7 @@ function Memorias({
                     {memoria.efeito && <p className="font-heading text-lg text-ouro">{memoria.efeito}</p>}
                   </>
                 ) : (
-                  <p className={cn("font-rotulo text-base tracking-wider uppercase", !aberta && "text-muted-foreground/60")}>
+                  <p className={cn("font-rotulo text-base tracking-wider uppercase", !aberta && "text-muted-foreground")}>
                     Memória {ROMANOS[n]}
                     {!aberta && " · bloqueada"}
                   </p>
@@ -281,7 +281,7 @@ export function MemoriasGracas({
                           {graca.descricao && <p className="text-base leading-snug">{graca.descricao}</p>}
                         </>
                       ) : (
-                        <p className="text-base text-muted-foreground/60">—</p>
+                        <p className="text-base text-muted-foreground">—</p>
                       )}
                       {souMestre && (
                         <Button variant="ghost" size="sm" onClick={() => setEditando(forma)}>

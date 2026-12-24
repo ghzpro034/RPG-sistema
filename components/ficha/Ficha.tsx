@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useSyncExternalStore } from "react";
 import { Check, Dices, HeartPulse, Layers, Loader2, Pencil, ScrollText, Skull, Swords, TriangleAlert } from "lucide-react";
 import { cn } from "cn";
 import { Atributos } from "@/components/ficha/Atributos";
@@ -16,6 +17,7 @@ import { EnganarMorte } from "@/components/ficha/EnganarMorte";
 import { Inventario } from "@/components/ficha/Inventario";
 import { MemoriasGracas } from "@/components/ficha/MemoriasGracas";
 import { PainelResultado, RoladorProvider } from "@/components/ficha/rolador";
+import { TelaAcesa } from "@/components/ficha/TelaAcesa";
 import { Travas } from "@/components/ficha/Travas";
 import { Vitais } from "@/components/ficha/Vitais";
 import { Button } from "@/components/ui/button";
@@ -58,7 +60,7 @@ function Atalho({
       aria-label={rotulo}
       onClick={() => irPara(alvo)}
       className={cn(
-        "flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-secondary/40 px-2.5 text-base transition-colors hover:bg-secondary active:bg-accent",
+        "flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-secondary/40 px-1.5 text-base min-[360px]:px-2.5 transition-colors hover:bg-secondary active:bg-accent",
         className,
       )}
     >
@@ -109,11 +111,11 @@ function BarraFixa() {
   const estado = estadoDe(personagem.vida, personagem.vida_max, personagem.limiar_instavel, personagem.limiar_ferido);
   return (
     <div className="sticky top-0 z-10 -mx-4 border-b border-border/60 bg-background/90 px-4 backdrop-blur">
-      <div className="flex items-center gap-2 py-1 sm:py-2">
+      <div className="flex items-center gap-1 py-1 min-[360px]:gap-2 sm:py-2">
         {editando ? (
           <p className="min-w-0 flex-1 text-base text-muted-foreground">Editando a ficha</p>
         ) : (
-          <nav aria-label="Atalhos da ficha" className="flex min-w-0 flex-1 items-center gap-1.5">
+          <nav aria-label="Atalhos da ficha" className="flex min-w-0 flex-1 items-center gap-1 min-[360px]:gap-1.5">
             <Atalho alvo={ALVO_VIDA} rotulo={`Ir para a vida: ${personagem.vida} de ${personagem.vida_max}, ${estado}`}>
               <HeartPulse className={cn("size-4", corDoEstado[estado])} aria-hidden />
               <span className="font-heading text-lg tabular-nums">
@@ -121,13 +123,13 @@ function BarraFixa() {
               </span>
             </Atalho>
             <Atalho alvo={ALVO_DADO} rotulo={`Ir para o dado: ${personagem.pe} de ${personagem.pe_max} PE`}>
-              <Dices className="size-4 text-ouro" aria-hidden />
+              <Dices className="hidden size-4 text-ouro min-[360px]:block" aria-hidden />
               <span className="hidden min-[400px]:inline">Dado</span>
               <span className="font-heading text-lg text-ouro tabular-nums">
                 <span className="font-sans text-sm">PE</span> {personagem.pe}
               </span>
             </Atalho>
-            <Atalho alvo={ALVO_CARTAS} rotulo="Ir para as cartas e o inventário" className="hidden min-[360px]:flex">
+            <Atalho alvo={ALVO_CARTAS} rotulo="Ir para as cartas e o inventário">
               <Layers className="size-4" aria-hidden />
               <span className="hidden min-[400px]:inline">Cartas</span>
             </Atalho>
@@ -159,11 +161,46 @@ function BarraFixa() {
 const TIPOS_BARALHO = ["arquetipo", "trauma"] as const;
 const TIPOS_HABILIDADE = ["habilidade", "caminho"] as const;
 
+// A aba aberta fica guardada no aparelho: ao recarregar, o jogador volta para onde estava.
+const ABAS = ["baralho", "inventario", "conhecimento", "habilidade", "memorias"];
+const semAssinatura = () => () => {};
+
+function useAbaGuardada(chave: string) {
+  // no servidor não há o que ler: a primeira pintura é o Baralho
+  const guardada = useSyncExternalStore(
+    semAssinatura,
+    () => {
+      try {
+        return localStorage.getItem(chave);
+      } catch {
+        return null;
+      }
+    },
+    () => null,
+  );
+  const [escolhida, setEscolhida] = useState<string | null>(null);
+  const aba = escolhida ?? (guardada && ABAS.includes(guardada) ? guardada : "baralho");
+
+  function trocar(nova: string) {
+    setEscolhida(nova);
+    try {
+      localStorage.setItem(chave, nova);
+    } catch {
+      // sem armazenamento a aba só não é lembrada
+    }
+  }
+  return [aba, trocar] as const;
+}
+
 function Conteudo({ dados }: { dados: DadosFicha }) {
   const { personagem, souMestre: mestre, morto } = useFicha();
   // no memorial o mestre só lê: some o dar carta, memórias e graças
   const souMestre = mestre && !morto;
   const ao = useConteudoAoVivo(personagem.id, dados);
+  const [aba, trocarAba] = useAbaGuardada(`asm_aba_${personagem.id}`);
+  const [itensAbertos, setItensAbertos] = useState<string[]>([]);
+  const alternarItem = (id: string) =>
+    setItensAbertos((abertos) => (abertos.includes(id) ? abertos.filter((a) => a !== id) : [...abertos, id]));
   // remonta o inventário quando o banco muda (item entregue pelo mestre, por exemplo)
   const chaveInventario = ao.inventario.map((i) => `${i.id}:${i.quantidade}:${i.memorias_desbloqueadas}:${i.equipado}`).join("|");
 
@@ -174,13 +211,14 @@ function Conteudo({ dados }: { dados: DadosFicha }) {
       <Cabecalho retratoInicial={dados.retratoUrl} cartas={ao.cartas} />
       {/* só aparece durante o combate da mesa aberta */}
       <Combate atributos={dados.atributos} inventario={ao.inventario} />
+      {!morto && <TelaAcesa />}
       <Divisor />
       <Vitais id={ALVO_VIDA} />
       <Divisor />
       <Atributos id={ALVO_DADO} inicial={dados.atributos} />
       <Divisor />
 
-      <Tabs id={ALVO_CARTAS} defaultValue="baralho" className="scroll-mt-(--barra) gap-4">
+      <Tabs id={ALVO_CARTAS} value={aba} onValueChange={(v) => trocarAba(String(v))} className="scroll-mt-(--barra) gap-4">
         {/* todas as abas à vista, sem rolar para o lado: 2 colunas no celular, 3 no tablet, uma linha no PC */}
         <TabsList className="grid! h-auto! w-full grid-cols-2 gap-1 sm:grid-cols-3 lg:flex! lg:flex-nowrap">
           <TabsTrigger value="baralho" className="h-11 px-3 text-base lg:flex-1">Baralho</TabsTrigger>
@@ -204,7 +242,13 @@ function Conteudo({ dados }: { dados: DadosFicha }) {
           />
         </TabsContent>
         <TabsContent value="inventario">
-          <Inventario key={chaveInventario} inicial={ao.inventario} aoMudar={ao.recarregarInventario} />
+          <Inventario
+            key={chaveInventario}
+            inicial={ao.inventario}
+            aoMudar={ao.recarregarInventario}
+            abertos={itensAbertos}
+            aoAlternar={alternarItem}
+          />
         </TabsContent>
         <TabsContent value="habilidade" className="flex flex-col gap-5">
           <Baralho
@@ -238,7 +282,7 @@ function Conteudo({ dados }: { dados: DadosFicha }) {
 }
 
 // --barra: a altura que a barra presa ocupa (maior quando tem aviso), para os atalhos não esconderem o título
-function Corpo({ dados }: { dados: DadosFicha }) {
+function Corpo({ dados, children }: { dados: DadosFicha; children?: React.ReactNode }) {
   const { minhaVez, pedidos } = useAvisos();
   return (
     // pb-28: espaço para o painel do resultado, que fica preso embaixo
@@ -251,16 +295,18 @@ function Corpo({ dados }: { dados: DadosFicha }) {
       <BarraFixa />
       {dados.souMestre && !dados.personagem.morto_em && <Travas />}
       <Conteudo dados={dados} />
+      {children}
     </div>
   );
 }
 
-export function Ficha({ dados }: { dados: DadosFicha }) {
+/** children: o que vem depois da ficha (os companheiros de mesa) */
+export function Ficha({ dados, children }: { dados: DadosFicha; children?: React.ReactNode }) {
   return (
     <FichaProvider inicial={dados.personagem} souMestre={dados.souMestre}>
       <RoladorProvider campanhaAtual={dados.campanhaAtual}>
         <AvisosProvider campanhaAtual={dados.campanhaAtual}>
-          <Corpo dados={dados} />
+          <Corpo dados={dados}>{children}</Corpo>
         </AvisosProvider>
         <PainelResultado />
       </RoladorProvider>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Star, Trash2 } from "lucide-react";
+import { ChevronDown, Star, Trash2 } from "lucide-react";
 import { cn } from "cn";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -38,7 +38,18 @@ export function Estrelas({ total, acesas, className }: { total: number; acesas: 
   );
 }
 
-export function Inventario({ inicial, aoMudar }: { inicial: ItemInventario[]; aoMudar: () => Promise<void> }) {
+export function Inventario({
+  inicial,
+  aoMudar,
+  abertos,
+  aoAlternar,
+}: {
+  inicial: ItemInventario[];
+  aoMudar: () => Promise<void>;
+  /** os itens abertos ficam com quem usa o inventário: ele é remontado quando o banco muda */
+  abertos: string[];
+  aoAlternar: (id: string) => void;
+}) {
   const { personagem, editando, setStatus, salvarDepois, morto, souMestre, sincronizar } = useFicha();
   const dentes = personagem.dentes ?? 0;
   const supabase = useMemo(() => createClient(), []);
@@ -133,15 +144,22 @@ export function Inventario({ inicial, aoMudar }: { inicial: ItemInventario[]; ao
             return (
               <li
                 key={espaco.valor}
-                className={cn("rounded-xl p-3", linha ? "border border-ouro/60 bg-card" : "border-2 border-dashed border-white/20")}
-              >
-                <p className="font-rotulo text-xs tracking-[0.2em] text-muted-foreground uppercase">{espaco.nome}</p>
-                <p className={cn("text-lg leading-tight break-words", !linha && "text-muted-foreground/60")}>
-                  {linha?.item.nome ?? "Vazio"}
-                </p>
-                {linha && textoDoBonus(linha.item.bonus_ficha) && (
-                  <p className="text-base leading-snug text-ouro">{textoDoBonus(linha.item.bonus_ficha)}</p>
+                className={cn(
+                  "flex items-baseline gap-3 rounded-xl px-3 py-2 sm:block sm:p-3",
+                  linha ? "border border-ouro/60 bg-card" : "border-2 border-dashed border-white/20",
                 )}
+              >
+                <p className="w-24 shrink-0 font-rotulo text-xs tracking-[0.2em] text-muted-foreground uppercase sm:w-auto">
+                  {espaco.nome}
+                </p>
+                <div className="min-w-0">
+                  <p className={cn("text-lg leading-tight break-words", !linha && "text-muted-foreground")}>
+                    {linha?.item.nome ?? "Vazio"}
+                  </p>
+                  {linha && textoDoBonus(linha.item.bonus_ficha) && (
+                    <p className="text-base leading-snug text-ouro">{textoDoBonus(linha.item.bonus_ficha)}</p>
+                  )}
+                </div>
               </li>
             );
           })}
@@ -156,91 +174,116 @@ export function Inventario({ inicial, aoMudar }: { inicial: ItemInventario[]; ao
       )}
 
       {/* os itens e, depois, os espaços livres tracejados: qualquer raridade ocupa qualquer espaço */}
-      <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2" aria-label="Itens">
+      <ul className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 sm:grid-cols-2" aria-label="Itens">
         {emOrdem.map(({ id, quantidade, memorias_desbloqueadas, equipado, item }) => {
           const raridade = RARIDADES[ordem(item.raridade)];
+          const aberto = abertos.includes(id);
           return (
             <li
               key={id}
               className={cn(
-                "moldura-carta flex flex-col gap-3 rounded-xl bg-card p-4 text-white/40",
+                "moldura-carta flex flex-col gap-3 rounded-xl bg-card p-3 text-white/40",
                 quantidade === 0 && "opacity-60",
               )}
             >
-              <div className="flex gap-3 text-foreground">
-                <div className={cn("size-20 shrink-0 overflow-hidden rounded-md border-2 bg-secondary", raridade.borda)}>
-                  {item.imagemUrl && (
-                    // eslint-disable-next-line @next/next/no-img-element -- URL assinada do Supabase
-                    <img src={item.imagemUrl} alt="" className="size-full object-cover" />
+              {/* fechado: só o nome, o dano e a quantidade; o resto abre ao toque (cinco itens ocupavam 4 telas) */}
+              <h4 className="font-sans font-normal text-foreground">
+                <button
+                  type="button"
+                  aria-expanded={aberto}
+                  onClick={() => aoAlternar(id)}
+                  className="flex min-h-14 w-full items-center gap-3 rounded-md text-left"
+                >
+                  <span className={cn("size-14 shrink-0 overflow-hidden rounded-md border-2 bg-secondary", raridade.borda)}>
+                    {item.imagemUrl && (
+                      // eslint-disable-next-line @next/next/no-img-element -- URL assinada do Supabase
+                      <img src={item.imagemUrl} alt="" className="size-full object-cover" />
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className={cn("block font-heading text-xl leading-tight break-words", raridade.cor)}>
+                      {item.nome}
+                    </span>
+                    <span className="flex flex-wrap items-baseline gap-x-3 text-base">
+                      {/* o dano em destaque, como "D10 de DANO" na ficha */}
+                      {item.dano && (
+                        <span className="font-bold text-instavel tabular-nums">
+                          {item.dano} <span className="font-rotulo text-xs tracking-[0.2em] uppercase">de dano</span>
+                        </span>
+                      )}
+                      <span className="tabular-nums">×{quantidade}</span>
+                      <span className={cn("font-rotulo text-xs tracking-[0.2em] uppercase", raridade.cor)}>
+                        {raridade.nome}
+                      </span>
+                      {equipado && (
+                        <span className="font-rotulo text-xs tracking-[0.2em] text-ouro uppercase">Equipado</span>
+                      )}
+                    </span>
+                  </span>
+                  <ChevronDown
+                    className={cn("size-5 shrink-0 text-muted-foreground transition-transform", aberto && "rotate-180")}
+                    aria-hidden
+                  />
+                </button>
+              </h4>
+              {aberto && (
+                <>
+                  {item.efeito && <p className="font-heading text-base text-ouro">{item.efeito}</p>}
+                  <Estrelas total={item.max_memorias} acesas={memorias_desbloqueadas} />
+                  {item.descricao && <p className="text-base leading-snug text-muted-foreground">{item.descricao}</p>}
+                  {item.equipa && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-foreground">
+                      <p className="min-w-0 text-base leading-snug text-muted-foreground">
+                        {ESPACOS_DE_EQUIPAR.find((e) => e.valor === item.equipa)?.nome}
+                        {textoDoBonus(item.bonus_ficha) && <span className="text-ouro"> · {textoDoBonus(item.bonus_ficha)}</span>}
+                      </p>
+                      {!morto && (
+                        <Button
+                          variant={equipado ? "outline" : "default"}
+                          size="lg"
+                          className="h-11 font-heading"
+                          disabled={quantidade === 0}
+                          onClick={() => equipar(id, !equipado)}
+                        >
+                          {equipado ? "Desequipar" : "Equipar"}
+                        </Button>
+                      )}
+                    </div>
                   )}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className={cn("font-rotulo text-xs tracking-[0.2em] uppercase", raridade.cor)}>{raridade.nome}</p>
-                  <h4 className={cn("text-xl leading-tight break-words", raridade.cor)}>
-                    {item.nome}
-                  </h4>
-                  {/* o dano em destaque, como "D10 de DANO" na ficha */}
-                  {item.dano && (
-                    <p className="text-lg font-bold text-instavel tabular-nums">
-                      {item.dano} <span className="font-rotulo text-xs tracking-[0.2em] uppercase">de dano</span>
+                  {item.dano && !morto && !editando && <BotoesDeDano inventarioId={id} dano={item.dano} />}
+                  {item.criador && (
+                    <p className="font-rotulo text-xs tracking-[0.2em] text-muted-foreground uppercase">
+                      Criado por <span className="text-foreground">{item.criador}</span>
                     </p>
                   )}
-                  {item.efeito && <p className="font-heading text-base text-ouro">{item.efeito}</p>}
-                  <Estrelas total={item.max_memorias} acesas={memorias_desbloqueadas} className="mt-1" />
-                </div>
-              </div>
-              {item.descricao && <p className="text-base leading-snug text-muted-foreground">{item.descricao}</p>}
-              {item.equipa && (
-                <div className="flex flex-wrap items-center justify-between gap-2 text-foreground">
-                  <p className="min-w-0 text-base leading-snug text-muted-foreground">
-                    {ESPACOS_DE_EQUIPAR.find((e) => e.valor === item.equipa)?.nome}
-                    {textoDoBonus(item.bonus_ficha) && <span className="text-ouro"> · {textoDoBonus(item.bonus_ficha)}</span>}
-                  </p>
-                  {!morto && (
-                    <Button
-                      variant={equipado ? "outline" : "default"}
-                      size="lg"
-                      className="h-11 font-heading"
-                      disabled={quantidade === 0}
-                      onClick={() => equipar(id, !equipado)}
-                    >
-                      {equipado ? "Desequipar" : "Equipar"}
-                    </Button>
-                  )}
-                </div>
+                  <div className="flex items-center justify-between gap-2 text-foreground">
+                    <Contador
+                      rotulo={`quantidade de ${item.nome}`}
+                      valor={quantidade}
+                      desabilitado={morto}
+                      aoMudar={(q) => mudarQuantidade(id, q)}
+                    />
+                    {/* o mestre remove direto; o player só no modo edição */}
+                    {(editando || (souMestre && !morto)) &&
+                      (confirmando === id ? (
+                        <Button variant="destructive" size="lg" className="h-11" onClick={() => remover(id)} onBlur={() => setConfirmando(null)}>
+                          Remover mesmo
+                        </Button>
+                      ) : (
+                        <Button variant="ghost" size="lg" className="h-11" onClick={() => setConfirmando(id)} aria-label={`Remover ${item.nome}`}>
+                          <Trash2 /> Remover
+                        </Button>
+                      ))}
+                  </div>
+                </>
               )}
-              {item.dano && !morto && !editando && <BotoesDeDano inventarioId={id} dano={item.dano} />}
-              {item.criador && (
-                <p className="font-rotulo text-xs tracking-[0.2em] text-muted-foreground uppercase">
-                  Criado por <span className="text-foreground">{item.criador}</span>
-                </p>
-              )}
-              <div className="flex items-center justify-between gap-2 text-foreground">
-                <Contador
-                  rotulo={`quantidade de ${item.nome}`}
-                  valor={quantidade}
-                  desabilitado={morto}
-                  aoMudar={(q) => mudarQuantidade(id, q)}
-                />
-                {/* o mestre remove direto; o player só no modo edição */}
-                {(editando || (souMestre && !morto)) &&
-                  (confirmando === id ? (
-                    <Button variant="destructive" size="lg" className="h-11" onClick={() => remover(id)} onBlur={() => setConfirmando(null)}>
-                      Remover mesmo
-                    </Button>
-                  ) : (
-                    <Button variant="ghost" size="lg" className="h-11" onClick={() => setConfirmando(id)} aria-label={`Remover ${item.nome}`}>
-                      <Trash2 /> Remover
-                    </Button>
-                  ))}
-              </div>
             </li>
           );
         })}
         {Array.from({ length: vazios }, (_, n) => (
           <li
             key={`vazio-${n}`}
-            className="flex min-h-14 items-center justify-center rounded-xl border-2 border-dashed border-white/20 text-base text-muted-foreground/60"
+            className="flex min-h-11 items-center justify-center rounded-xl border-2 border-dashed border-white/20 text-base text-muted-foreground"
           >
             Espaço vazio
           </li>

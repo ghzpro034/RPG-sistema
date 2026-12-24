@@ -12,7 +12,7 @@ import { Vazio } from "@/components/Estados";
 
 const ESTILO: Record<TipoCarta, { rotulo: string; moldura: string; titulo: string; texto: string; marcador: string }> = {
   arquetipo: { rotulo: "Arquétipo", moldura: "border-white/70", titulo: "text-ouro", texto: "text-ouro/90", marcador: "marker:text-ouro" },
-  trauma: { rotulo: "Trauma", moldura: "border-sangue", titulo: "text-instavel", texto: "text-instavel/90", marcador: "marker:text-instavel" },
+  trauma: { rotulo: "Trauma", moldura: "border-sangue", titulo: "text-instavel", texto: "text-instavel", marcador: "marker:text-instavel" },
   habilidade: { rotulo: "Habilidade única", moldura: "border-social", titulo: "text-social", texto: "text-foreground", marcador: "marker:text-social" },
   caminho: { rotulo: "Caminho", moldura: "border-caminho", titulo: "text-caminho", texto: "text-foreground", marcador: "marker:text-caminho" },
 };

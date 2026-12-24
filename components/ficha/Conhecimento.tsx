@@ -56,7 +56,7 @@ export function Conhecimento() {
                 <span
                   className={cn(
                     "inline-flex min-h-9 items-center text-lg italic",
-                    dominante ? "text-caminho" : "text-foreground/45",
+                    dominante ? "text-caminho" : "text-foreground/55",
                   )}
                 >
                   {texto}

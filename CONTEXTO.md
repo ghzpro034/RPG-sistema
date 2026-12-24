@@ -69,6 +69,13 @@ acesso de um jogador e redefinir a senha dele (`lib/supabase/admin.ts`, decidido
   site vibrar). Essa leitura fica em `components/ficha/avisos.tsx`, que relê ao voltar para o app. A altura da barra é
   a variável `--barra`, usada no `scroll-mt` das seções. Durante o combate, o painel mostra o dano das armas logo
   abaixo do tiro: os itens equipados e os que não se equipam (o que o mestre ainda não marcou como arma).
+- **Menos rolagem e mais conforto (24/12):** os companheiros de mesa vão no fim da ficha e a dica de instalar é baixa,
+  para o nome aparecer na primeira tela. No inventário cada item fica recolhido (nome, dano, quantidade, raridade e se
+  está equipado) e abre ao toque; os abertos ficam em `Ficha.tsx`, porque o inventário é remontado quando o banco muda.
+  A última aba aberta fica guardada no aparelho (`asm_aba_<personagem>`). Em "Digitar dano ou cura" o jogador tira ou
+  soma vida de uma vez. "Manter a tela acesa" (`TelaAcesa.tsx`, só em tela de toque) usa o Wake Lock do navegador.
+  A 320 px a barra presa também tem o atalho das cartas. Por contraste (mínimo de 4,5:1), o círculo de Mental usa um
+  azul mais escuro, e o azul do Incomum, o roxo da Corrupção e o vermelho ficaram um pouco mais claros.
 - Interface, código (nomes de funções e variáveis) e comentários **em português**.
 - **Regras e permissões ficam no banco** (RLS, RPC, trigger), nunca só no front.
 
@@ -329,6 +336,8 @@ deploy da Vercel falhou. Atualizado para 16.4.6. Se um deploy falhar do nada, ro
 **Ainda não testado logado:**
 - Num celular de verdade, com o mestre do outro lado: o aviso de teste pedido e de "É a sua vez!" chegando com a ficha
   rolada, a vibração no Android, os avisos depois de bloquear e desbloquear a tela, e o dano pelo painel de combate.
+- Num celular de verdade: "Manter a tela acesa" (no iPhone instalado, só em versões recentes do iOS), o teclado de
+  números em "Digitar dano ou cura" e a aba lembrada depois de fechar e abrir o app.
 - Redefinir a senha: trocar a de um jogador e ele entrar com a nova, e a de uma conta antiga.
 - Os colegas da mesa com o nome, depois da migration `perfis_e_catalogo` (o resto dela foi testado logado em 23/12:
   nomes na Mesa e no memorial, e o jogador vendo só a carta, o item e a imagem dele, também direto pela API).
