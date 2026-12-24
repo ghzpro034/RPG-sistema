@@ -139,7 +139,7 @@ export function Atributos({ inicial, id }: { inicial: Atributo[]; id?: string })
   }
 
   return (
-    <section id={id} className="flex scroll-mt-16 flex-col gap-4">
+    <section id={id} className="flex scroll-mt-(--barra) flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-2xl tracking-wide">

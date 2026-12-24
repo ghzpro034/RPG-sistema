@@ -1,52 +1,23 @@
 "use client";
 
 import { Dices, ScrollText } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { ALVO_PEDIDOS, useAvisos } from "@/components/ficha/avisos";
 import { useFicha } from "@/components/ficha/contexto";
 import { useRolador } from "@/components/ficha/rolador";
 import { Button } from "@/components/ui/button";
-import { textoDoPedido, type PedidoTeste } from "@/lib/ficha-tipos";
-import { createClient, nomeCanal } from "@/lib/supabase/client";
+import { textoDoPedido } from "@/lib/ficha-tipos";
 
 // Os testes que o mestre pediu e ainda não foram rolados. Chegam ao vivo e somem quando o jogador rola
 // (ou o mestre cancela). Com CD, o veredito sai na hora; com CD secreta, o jogador só vê se passou.
 export function Pedidos() {
-  const { personagem, morto, editando } = useFicha();
+  const { morto, editando } = useFicha();
   const { responderPedido, rolando, reforcar } = useRolador();
-  const supabase = useMemo(() => createClient(), []);
-  const [pedidos, setPedidos] = useState<PedidoTeste[]>([]);
-  // relê na hora depois de rolar (sem esperar o tempo real)
-  const reler = useRef<() => void>(() => {});
-
-  useEffect(() => {
-    let ativo = true;
-    const ler = () =>
-      supabase
-        .from("pedidos_teste")
-        .select("*")
-        .eq("personagem_id", personagem.id)
-        .is("rolagem_id", null)
-        .eq("cancelado", false)
-        .order("created_at")
-        .then(({ data }) => ativo && setPedidos((data ?? []) as PedidoTeste[]));
-    reler.current = () => void ler();
-    void ler();
-    const canal = supabase
-      .channel(nomeCanal(`pedidos-${personagem.id}`))
-      .on("postgres_changes", { event: "*", schema: "public", table: "pedidos_teste", filter: `personagem_id=eq.${personagem.id}` }, () =>
-        void ler(),
-      )
-      .subscribe();
-    return () => {
-      ativo = false;
-      void supabase.removeChannel(canal);
-    };
-  }, [supabase, personagem.id]);
+  const { pedidos, relerPedidos } = useAvisos();
 
   if (morto || !pedidos.length) return null;
 
   return (
-    <section aria-label="Testes pedidos pelo mestre" className="flex flex-col gap-2">
+    <section id={ALVO_PEDIDOS} aria-label="Testes pedidos pelo mestre" className="flex scroll-mt-(--barra) flex-col gap-2">
       {pedidos.map((p) => (
         <div
           key={p.id}
@@ -62,7 +33,8 @@ export function Pedidos() {
           </div>
           <Button size="lg" className="h-12 font-heading text-lg" disabled={rolando || editando} onClick={async () => {
               await responderPedido(p);
-              reler.current();
+              // relê na hora depois de rolar (sem esperar o tempo real)
+              relerPedidos();
             }}>
             <Dices /> Rolar
           </Button>

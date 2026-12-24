@@ -64,6 +64,11 @@ acesso de um jogador e redefinir a senha dele (`lib/supabase/admin.ts`, decidido
   bônus do D20 fica no canto do círculo da especialização (ao lado do nome, em duas colunas, ele cortava
   "CONHECIMENTO" e "ADESTRAMENTO" com "…" a 360 px). Na lista de estados, os que não são o atual ficam em cinza
   legível, não apagados. O nome do personagem aparece uma vez só no cabeçalho.
+- **Avisos e dano à mão (24/12):** quando há teste pedido ou é a vez do personagem, a barra presa ganha uma segunda
+  linha ("Teste pedido", "É a sua vez!") que leva até lá, e o Android vibra quando o aviso chega (o iPhone não deixa um
+  site vibrar). Essa leitura fica em `components/ficha/avisos.tsx`, que relê ao voltar para o app. A altura da barra é
+  a variável `--barra`, usada no `scroll-mt` das seções. Durante o combate, o painel mostra o dano das armas logo
+  abaixo do tiro: os itens equipados e os que não se equipam (o que o mestre ainda não marcou como arma).
 - Interface, código (nomes de funções e variáveis) e comentários **em português**.
 - **Regras e permissões ficam no banco** (RLS, RPC, trigger), nunca só no front.
 
@@ -143,7 +148,8 @@ acesso de um jogador e redefinir a senha dele (`lib/supabase/admin.ts`, decidido
 - **Tiro (`rolar_tiro`):** D8 (1 cabeça = crítico, 2 torso, 3-4 braços, 5-6 pernas = desvantagem no dano, 7-8 erro) ou
   D6 (atirador focado/arma avançada, sem erro). Dá para Refazer. A tabela fica em `lib/combate.ts`.
 - **Dano (`rolar_dano`):** rola o dado do item ("2D10", "D15", "D6+3"): normal, desvantagem (rola duas vezes, vale o
-  menor) ou crítico (máximo). O dano não se refaz.
+  menor) ou crítico (máximo). O dano não se refaz. Os botões (`components/ficha/Dano.tsx`) ficam no item do inventário
+  e, durante o combate, no painel de combate.
 - **Defender:** atalho para o D20 de Resistência. **Aplicar dano (`aplicar_dano`, mestre):** Defendeu corta pela metade
   (para baixo), a Proteção desconta (a não ser que esteja vulnerável), Instável com qualquer dano vai a 0, Morrendo
   não mexe na vida (o app avisa que é morte definitiva; o mestre usa "Morreu"). Decidido em 26/11.
@@ -321,6 +327,8 @@ O ping passou a ser de 6 em 6 horas. Se o keep-alive do GitHub falhar com `Could
 deploy da Vercel falhou. Atualizado para 16.4.6. Se um deploy falhar do nada, rode `npm run build` local e procure esse erro.
 
 **Ainda não testado logado:**
+- Num celular de verdade, com o mestre do outro lado: o aviso de teste pedido e de "É a sua vez!" chegando com a ficha
+  rolada, a vibração no Android, os avisos depois de bloquear e desbloquear a tela, e o dano pelo painel de combate.
 - Redefinir a senha: trocar a de um jogador e ele entrar com a nova, e a de uma conta antiga.
 - Os colegas da mesa com o nome, depois da migration `perfis_e_catalogo` (o resto dela foi testado logado em 23/12:
   nomes na Mesa e no memorial, e o jogador vendo só a carta, o item e a imagem dele, também direto pela API).

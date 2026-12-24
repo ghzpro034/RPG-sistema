@@ -2,30 +2,36 @@
 
 import { Crosshair, Shield, Swords, Zap } from "lucide-react";
 import { cn } from "cn";
-import { useCombate } from "@/components/combate";
+import { ALVO_COMBATE, useAvisos } from "@/components/ficha/avisos";
 import { useFicha } from "@/components/ficha/contexto";
+import { BotoesDeDano } from "@/components/ficha/Dano";
 import { useRolador } from "@/components/ficha/rolador";
 import { Button } from "@/components/ui/button";
 import { NOME_GRUPO, passoAtual } from "@/lib/combate";
-import type { Atributo } from "@/lib/ficha-tipos";
+import type { Atributo, ItemInventario } from "@/lib/ficha-tipos";
 
 // Aparece na ficha só durante o combate da mesa: o grupo, de quem é a vez e as ações de combate.
-export function Combate({ campanhaAtual, atributos }: { campanhaAtual: string; atributos: Atributo[] }) {
+export function Combate({ atributos, inventario }: { atributos: Atributo[]; inventario: ItemInventario[] }) {
   const { personagem, morto, editando } = useFicha();
-  const { estado } = useCombate(campanhaAtual);
+  const { combate: estado, minhaVez } = useAvisos();
   const { rolarTiro, rolarD20, recuperarFoco, rolando } = useRolador();
   if (!estado?.em_combate || morto) return null;
 
   const grupo = estado.grupos[personagem.id];
   const passo = passoAtual(estado);
-  const minhaVez = passo?.personagem_id === personagem.id;
   const resistencia = atributos.find((a) => a.nome === "Resistência");
   const semAcao = rolando || editando;
+  // o que dá para usar agora: o equipado e o que não se equipa (o que o mestre ainda não marcou como arma)
+  const comDano = inventario.filter((i) => i.item.dano);
+  const armas = comDano
+    .filter((i) => i.quantidade > 0 && (i.equipado || !i.item.equipa))
+    .sort((a, b) => Number(b.equipado) - Number(a.equipado));
 
   return (
     <section
+      id={ALVO_COMBATE}
       className={cn(
-        "moldura-carta flex flex-col gap-4 rounded-xl p-4 transition-colors",
+        "moldura-carta flex scroll-mt-(--barra) flex-col gap-4 rounded-xl p-4 transition-colors",
         minhaVez ? "bg-ouro/10 text-ouro" : "bg-card text-white/40",
       )}
       aria-label="Combate"
@@ -91,6 +97,27 @@ export function Combate({ campanhaAtual, atributos }: { campanhaAtual: string; a
           <Zap /> Recuperar Foco
         </Button>
       </div>
+      {/* o dano logo abaixo do tiro: no celular o inventário fica várias telas abaixo */}
+      {armas.length > 0 ? (
+        <ul className="flex flex-col gap-3 text-foreground" aria-label="Dano das armas">
+          {armas.map(({ id, item }) => (
+            <li key={id} className="flex flex-col gap-2 border-t border-border pt-3">
+              <p className="text-lg leading-tight break-words">
+                {item.nome}
+                {item.efeito && <span className="font-heading text-base text-ouro"> · {item.efeito}</span>}
+              </p>
+              <BotoesDeDano inventarioId={id} dano={item.dano!} desabilitado={editando} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        comDano.length > 0 && (
+          <p className="text-base leading-snug text-muted-foreground">
+            Nenhuma arma equipada. Equipe no Inventário para rolar o dano daqui.
+          </p>
+        )
+      )}
+
       <p className="text-base leading-snug text-muted-foreground">
         Defender rola o D20 de Resistência. Recuperar Foco dá +2 PE, mas deixa vulnerável até o próximo turno.
       </p>
