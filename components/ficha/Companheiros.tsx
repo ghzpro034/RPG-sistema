@@ -24,9 +24,9 @@ export function ListaCompanheiros({ colegas }: { colegas: (Colega & { url: strin
       <h2 id="companheiros" className="font-rotulo text-xs tracking-[0.25em] text-muted-foreground uppercase">
         Companheiros de mesa
       </h2>
-      <ul className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+      <ul className="flex flex-wrap gap-x-3 gap-y-4">
         {colegas.map((c) => (
-          <li key={c.id} className="flex w-20 shrink-0 flex-col items-center gap-1 text-center">
+          <li key={c.id} className="flex w-24 flex-col items-center gap-1 text-center">
             <div className="h-20 w-16 overflow-hidden rounded-[50%] border border-white/15 bg-secondary">
               {c.url ? (
                 // eslint-disable-next-line @next/next/no-img-element -- URL assinada do Supabase
@@ -37,8 +37,8 @@ export function ListaCompanheiros({ colegas }: { colegas: (Colega & { url: strin
                 </span>
               )}
             </div>
-            <span className="w-full truncate font-rotulo text-xs font-bold tracking-wide uppercase">{c.nome}</span>
-            <span className="-mt-1 w-full truncate text-sm text-muted-foreground">{c.jogador}</span>
+            <span className="line-clamp-2 w-full font-rotulo text-xs font-bold tracking-wide break-words uppercase">{c.nome}</span>
+            <span className="-mt-1 line-clamp-2 w-full text-sm leading-tight break-words text-muted-foreground">{c.jogador}</span>
           </li>
         ))}
       </ul>

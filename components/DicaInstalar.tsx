@@ -60,10 +60,9 @@ export function DicaInstalar() {
   }
 
   return (
-    <aside className="flex items-start gap-3 rounded-xl border border-ouro/30 bg-ouro/5 p-3">
-      {/* eslint-disable-next-line @next/next/no-img-element -- ícone estático do app */}
-      <img src="/icones/icone-192.png" alt="" className="size-11 shrink-0 rounded-lg" />
-      <div className="min-w-0 flex-1 text-base leading-snug">
+    // baixa de propósito: ela fica acima da ficha
+    <aside className="flex items-center gap-2 rounded-xl border border-ouro/30 bg-ouro/5 py-1 pr-1 pl-3">
+      <div className="min-w-0 flex-1 py-1 text-base leading-snug">
         <p className="font-rotulo text-sm tracking-wider text-ouro uppercase">Instale no celular</p>
         {iphone ? (
           <p>
@@ -73,7 +72,7 @@ export function DicaInstalar() {
         ) : evento ? (
           <Button
             size="lg"
-            className="mt-2 h-11"
+            className="mt-1 h-11"
             onClick={async () => {
               await evento.prompt();
               const { outcome } = await evento.userChoice;

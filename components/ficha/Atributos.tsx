@@ -13,7 +13,7 @@ import { createClient, nomeCanal } from "@/lib/supabase/client";
 // As três características (Compêndio): o D100 rola nelas; as especializações de cada uma rolam no D20.
 const GRUPOS: { grupo: Grupo; titulo: string; texto: string; circulo: string; borda: string }[] = [
   { grupo: "vigor", titulo: "Vigor", texto: "text-forca", circulo: "bg-forca", borda: "border-forca" },
-  { grupo: "mental", titulo: "Mental", texto: "text-mental", circulo: "bg-mental", borda: "border-mental" },
+  { grupo: "mental", titulo: "Mental", texto: "text-mental", circulo: "bg-[color-mix(in_oklab,var(--mental),black_30%)]", borda: "border-mental" },
   { grupo: "social", titulo: "Social", texto: "text-social", circulo: "bg-social", borda: "border-social" },
 ];
 

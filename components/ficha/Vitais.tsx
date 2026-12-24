@@ -1,10 +1,12 @@
 "use client";
 
-import { Flag, HeartPulse, Minus, Plus, Snowflake, Sparkles } from "lucide-react";
+import { Flag, HeartPulse, Minus, Plus, Snowflake, Sparkles, X } from "lucide-react";
 import { cn } from "cn";
+import { useState } from "react";
 import { Contador, Travado } from "@/components/ficha/campos";
 import { useFicha } from "@/components/ficha/contexto";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { EFEITO_DO_ESTADO, corDoEstado, estadoDe, fundoDoEstado, limiteDeFerido, type Estado } from "@/lib/estado";
 import { nivelEmNumero, textoDoBonus, type Personagem } from "@/lib/ficha-tipos";
 
@@ -19,6 +21,63 @@ const LEGENDA: { estado: Estado; limite: (p: Personagem) => string }[] = [
 function Rotulo({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
     <span className={cn("font-rotulo text-xs tracking-[0.25em] uppercase", className)}>{children}</span>
+  );
+}
+
+// Dano ou cura de uma vez: 12 de dano eram 12 toques no −.
+function DigitarVida() {
+  const { personagem: p, salvar } = useFicha();
+  const [aberto, setAberto] = useState(false);
+  const [valor, setValor] = useState("");
+
+  function fechar() {
+    setValor("");
+    setAberto(false);
+  }
+  function aplicar(sinal: 1 | -1) {
+    const quanto = Math.floor(Number(valor));
+    if (!(quanto > 0)) return;
+    void salvar({ vida: Math.max(0, Math.min(p.vida_max, p.vida + sinal * quanto)) });
+    fechar();
+  }
+
+  if (!aberto) {
+    return (
+      <Button variant="outline" size="lg" className="h-11 self-start" onClick={() => setAberto(true)}>
+        Digitar dano ou cura
+      </Button>
+    );
+  }
+  return (
+    <form
+      className="flex flex-wrap items-center gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        aplicar(-1); // o Enter vale como dano, o caso comum
+      }}
+    >
+      <Input
+        type="number"
+        inputMode="numeric"
+        min={1}
+        value={valor}
+        onChange={(e) => setValor(e.target.value)}
+        aria-label="Quanto de vida"
+        placeholder="Quanto?"
+        autoFocus
+        className="h-11 w-24 text-center font-heading text-xl md:text-xl"
+      />
+      {/* o vermelho cheio: o "destructive" do tema é tão claro que parecia desligado */}
+      <Button type="submit" size="lg" className="h-11 bg-sangue text-white hover:bg-sangue/80">
+        Tirar
+      </Button>
+      <Button type="button" variant="outline" size="lg" className="h-11" onClick={() => aplicar(1)}>
+        Curar
+      </Button>
+      <Button type="button" variant="ghost" size="icon-lg" aria-label="Cancelar" onClick={fechar}>
+        <X />
+      </Button>
+    </form>
   );
 }
 
@@ -101,6 +160,7 @@ export function Vitais({ id }: { id?: string }) {
         >
           <div className={cn("h-full transition-all", fundoDoEstado[estado])} style={{ width: `${porcentagem}%` }} />
         </div>
+        {!morto && <DigitarVida />}
         {editando &&
           (vidaMaxTravada ? (
             <Travado />

@@ -20,11 +20,12 @@ async function MinhaFicha() {
   return (
     <div className="flex flex-col gap-6">
       <DicaInstalar />
-      {/* os colegas carregam à parte, para não atrasar a ficha */}
-      <Suspense>
-        <Companheiros campanhaId={sessao.campanha.id} />
-      </Suspense>
-      <Ficha dados={dados} />
+      <Ficha dados={dados}>
+        {/* no fim da página, para a ficha começar na primeira tela; carregam à parte, para não atrasá-la */}
+        <Suspense>
+          <Companheiros campanhaId={sessao.campanha.id} />
+        </Suspense>
+      </Ficha>
     </div>
   );
 }

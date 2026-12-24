@@ -129,16 +129,16 @@
   --caminho: oklch(0.76 0.16 62);
   --estavel: oklch(0.58 0.14 150);
   --ferido: oklch(0.82 0.15 85);
-  --instavel: oklch(0.6 0.22 27);
+  --instavel: oklch(0.61 0.22 27);
   /* Morrendo: vermelho escuro, quase preto */
   --morrendo: oklch(0.45 0.17 20);
-  --corrupcao: oklch(0.55 0.2 320);
-  --forca: oklch(0.6 0.22 27);
+  --corrupcao: oklch(0.62 0.2 320);
+  --forca: oklch(0.61 0.22 27);
   --mental: oklch(0.72 0.13 235);
   --social: oklch(0.58 0.14 150);
   --congelado: oklch(0.82 0.08 230);
   --comum: oklch(0.96 0 0);
-  --incomum: oklch(0.55 0.18 262);
+  --incomum: oklch(0.62 0.17 262);
   --unico: oklch(0.65 0.14 320);
 }
 
