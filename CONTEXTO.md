@@ -261,6 +261,7 @@ O usuário roda cada migration no **SQL Editor do Supabase** antes do push do c�
 | `20261223030000_sinergia_do_nivel` | Sinergia acompanha o Nível Cósmico (nasce igual, sobe junto, volta ao encerrar o combate) e acerta as fichas existentes. Rodar **antes** de publicar o app | sim |
 | `20261223040000_itens_equipados` | Espaço do item (arma, armadura, acessório), efeitos em itens e cartas, equipar, soma na ficha e números dos arquétipos. Rodar **antes** de publicar o app | sim |
 | `20261223050000_inventario_unico` | Coluna `espacos` (total; só o mestre muda), que começa com a soma dos três; `entregar_item` conta o total e trava a ficha. Rodar **antes** de publicar o app | sim |
+| `20261223060000_perfis_e_catalogo` | Fecha os vazamentos da sessão simulada: cada um lê só o próprio perfil, o de quem está numa mesa com ele e (o mestre) o dos jogadores que criou ou que têm ficha numa mesa dele (`pode_ver_perfil`); o jogador lê só as cartas do próprio baralho e só as imagens dos itens do inventário e das cartas do baralho dele (`pode_ver_catalogo` pelo caminho inteiro); a regra antiga da pasta da mesa vale só para retratos | sim |
 
 ## Estado atual
 
@@ -305,6 +306,8 @@ O ping passou a ser de 6 em 6 horas. Se o keep-alive do GitHub falhar com `Could
 deploy da Vercel falhou. Atualizado para 16.4.6. Se um deploy falhar do nada, rode `npm run build` local e procure esse erro.
 
 **Ainda não testado logado:**
+- Os perfis e o catálogo fechados (migration `perfis_e_catalogo`): a Mesa do mestre mostra o nome dos jogadores e do
+  memorial, o jogador vê na ficha a imagem das cartas e dos itens dele, e os colegas da mesa aparecem com o nome.
 - O acesso criado pelo mestre: "Novo jogador" na Mesa (a ficha aparece na mesa e o jogador entra com o usuário e a
   senha), usuário repetido (deve recusar sem criar nada), usuário digitado com maiúscula (deve entrar igual), uma conta
   antiga entrando com o e-mail no campo Usuário, `/cadastro` com usuário, ficha nova para quem está no memorial ("Já tem acesso"), a
@@ -334,10 +337,10 @@ deploy da Vercel falhou. Atualizado para 16.4.6. Se um deploy falhar do nada, ro
 - **C — Inventário:** no ar desde 25/11 (ver Regras do jogo).
 - **D — Combate na Mesa:** no ar desde 26/11 (ver Regras do jogo).
 
-**Achados da sessão simulada (23/12), ainda abertos**
-- Qualquer conta nova (o `/cadastro` é aberto) lista o nome de todos os perfis (política "ler perfis").
-- O jogador ainda lê, direto pela API, todas as cartas do catálogo do mestre e consegue listar as imagens de itens e
-  cartas que não tem (`pode_ver_catalogo`).
+**Achados da sessão simulada (23/12)**
+- ~~Qualquer conta nova lista o nome de todos os perfis~~ e ~~o jogador lê o catálogo de cartas e as imagens de itens e
+  cartas que não tem~~: corrigidos na migration `20261223060000_perfis_e_catalogo` (testada num Postgres local com o
+  mestre, dois jogadores, um jogador de outra mesa e uma conta solta) e rodada no Supabase em 23/12.
 
 **Pedidos do mestre que está testando (23/12)**
 - ~~Mudar os limites de Estável, Ferido e Instável~~ (feito: Ferido editável; Instável já era; Estável é o que sobra).
