@@ -30,7 +30,7 @@ export function Memorial({ falecidos }: { falecidos: Falecido[] }) {
       <h2 className="flex items-center gap-2 text-xl tracking-wide">
         <Skull className="size-5 text-muted-foreground" aria-hidden /> Memorial
       </h2>
-      <ul className="grid gap-3 xl:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-3 xl:grid-cols-2">
         {falecidos.map((f) => (
           <li key={f.id} className="flex gap-3 rounded-xl border border-border bg-card/60 p-4">
             <div className="h-16 w-13 shrink-0 overflow-hidden rounded-[50%] border border-white/10 bg-secondary grayscale">
@@ -44,7 +44,7 @@ export function Memorial({ falecidos }: { falecidos: Falecido[] }) {
               )}
             </div>
             <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <p className="truncate text-lg font-bold tracking-wide text-muted-foreground uppercase line-through decoration-1">
+              <p className="line-clamp-2 text-lg font-bold tracking-wide break-words text-muted-foreground uppercase line-through decoration-1">
                 {f.nome}
               </p>
               <p className="text-base text-muted-foreground" suppressHydrationWarning>
