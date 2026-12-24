@@ -99,8 +99,8 @@ function Card({
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-xl font-bold">{p.nome}</h3>
-          <p className="truncate text-base text-muted-foreground">{p.jogador}</p>
+          <h3 className="line-clamp-2 text-xl font-bold break-words">{p.nome}</h3>
+          <p className="line-clamp-2 text-base break-words text-muted-foreground">{p.jogador}</p>
         </div>
         <span className={cn("font-heading text-base", corDoEstado[estado])}>{estado}</span>
       </div>
@@ -571,7 +571,7 @@ export function MesaAoVivo({ campanhaId, inicial }: { campanhaId: string; inicia
           </div>
         )}
         {personagens.length ? (
-          <ul className="grid gap-4 xl:grid-cols-2 2xl:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-4 xl:grid-cols-2 2xl:grid-cols-3">
             {personagens.map((p) => (
               <Card
                 key={p.id}

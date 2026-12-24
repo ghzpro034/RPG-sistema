@@ -30,6 +30,12 @@ export function emailDoUsuario(usuario: string) {
   return `${usuario}@${DOMINIO_DO_USUARIO}`;
 }
 
+/** O nome de usuário por trás de um e-mail interno; `null` numa conta antiga, que entra com o e-mail dela. */
+export function usuarioDoEmail(email: string) {
+  const final = `@${DOMINIO_DO_USUARIO}`;
+  return email.endsWith(final) ? email.slice(0, -final.length) : null;
+}
+
 /**
  * O e-mail que o Auth espera para o que foi digitado em "Usuário" na tela de entrar.
  * As contas criadas antes do login por usuário continuam entrando com o e-mail delas: quem digita um "@" é tratado

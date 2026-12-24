@@ -7,7 +7,7 @@ import { z } from "zod";
 import { COOKIE_MESA, obterSessao } from "@/lib/sessao";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { emailDoUsuario, emailParaEntrar, normalizarUsuario, problemaNoUsuario } from "@/lib/usuario";
+import { emailDoUsuario, emailParaEntrar, normalizarUsuario, problemaNoUsuario, usuarioDoEmail } from "@/lib/usuario";
 
 export type EstadoForm = { erro?: string } | undefined;
 
@@ -161,4 +161,31 @@ export async function criarAcessoDoJogador(dados: {
   if (erroFicha) return desfazer(erroFicha.message);
 
   return { ok: true, usuario };
+}
+
+// `usuario` é null nas contas antigas, que entram com o e-mail: o e-mail do jogador não é mostrado ao mestre
+export type ResultadoSenha = { ok: true; usuario: string | null } | { erro: string };
+
+// O mestre troca a senha de um jogador que a esqueceu (não há e-mail para recuperar). Quem decide se pode é o banco
+// (pode_redefinir_senha), com a sessão do mestre; só depois do "sim" a secret key faz a troca.
+export async function redefinirSenhaDoJogador(dados: { jogadorId: string; senha: string }): Promise<ResultadoSenha> {
+  const sessao = await obterSessao();
+  if (!sessao) return { erro: "Sua sessão acabou. Entre de novo." };
+  const lido = z.object({ jogadorId: z.uuid("Escolha o jogador"), senha: senhaNova }).safeParse(dados);
+  if (!lido.success) return { erro: lido.error.issues[0].message };
+  const { jogadorId, senha } = lido.data;
+
+  const supabase = await createClient();
+  const { data: pode, error: erroPermissao } = await supabase.rpc("pode_redefinir_senha", { p_jogador: jogadorId });
+  if (erroPermissao) return { erro: erroPermissao.message };
+  if (pode !== true) {
+    return { erro: "Você não pode redefinir esta senha: só a de jogadores que jogam nas suas mesas e não são mestres" };
+  }
+
+  const admin = criarClienteAdmin();
+  if (!admin) return { erro: "Falta a variável SUPABASE_SECRET_KEY no servidor (na Vercel e no .env.local)" };
+  const { data, error } = await admin.auth.admin.updateUserById(jogadorId, { password: senha });
+  if (error || !data.user) return { erro: traduzirErro(error?.message ?? "Não foi possível trocar a senha") };
+
+  return { ok: true, usuario: usuarioDoEmail(data.user.email ?? "") };
 }

@@ -4,7 +4,7 @@
 > atualize no mesmo commit de qualquer mudança que altere o que está escrito aqui (nova função,
 > migration, decisão de regra, pendência resolvida ou nova).
 >
-> Última atualização: 2026-12-23
+> Última atualização: 2026-12-24
 >
 > Visão completa (histórico, decisões com o porquê, banco, desempenho): [`RELATORIO.md`](RELATORIO.md).
 
@@ -31,7 +31,7 @@ variável de banco `grimorio.rpc` e as configurações em `.claude/launch.json`.
 
 Segredos nunca entram no repositório nem no front: só a URL e a **publishable key** vão para o navegador.
 A **secret key** (`SUPABASE_SECRET_KEY`, só no servidor: Vercel e `.env.local`) é usada num lugar só: o mestre criar o
-acesso de um jogador (`lib/supabase/admin.ts`, decidido em 23/12). A senha do Postgres não é usada pelo app.
+acesso de um jogador e redefinir a senha dele (`lib/supabase/admin.ts`, decidido em 23 e 24/12). A senha do Postgres não é usada pelo app.
 
 ## Stack e convenções
 
@@ -77,7 +77,7 @@ acesso de um jogador (`lib/supabase/admin.ts`, decidido em 23/12). A senha do Po
   `Conhecimento`, `EnganarMorte`, `MemoriasGracas`, `Travas`, `Companheiros`, `Pedidos`), `contexto.tsx`
   (salvar/sincronizar a ficha) e `rolador.tsx` (D100, Reforçar/Refazer, últimas rolagens).
 - `components/mesa/` — `MesaAoVivo`, `PainelCombate` (ordem e vez), `AplicarDano`, `PedirTeste`, `EntregarItem`,
-  `HistoricoAlteracoes`, `TrazerPersonagem`, `Memorial`, `NovoJogador` (o mestre cria a ficha e o acesso). `components/combate.ts` tem o hook `useCombate`
+  `HistoricoAlteracoes`, `TrazerPersonagem`, `Memorial`, `NovoJogador` (o mestre cria a ficha e o acesso), `RedefinirSenha`. `components/combate.ts` tem o hook `useCombate`
   (Mesa e ficha); `components/ficha/Combate.tsx` é o painel de combate da ficha.
 - `components/Sigilo.tsx`, `Divisor.tsx`, `Cantoneiras.tsx` — o símbolo do RPG, o ornamento entre seções e os cantos de gravura.
 - `components/Estados.tsx` — esqueletos de carregamento (`EsqueletoFicha`, `EsqueletoMesa`, `EsqueletoLista`,
@@ -204,6 +204,12 @@ acesso de um jogador (`lib/supabase/admin.ts`, decidido em 23/12). A senha do Po
   "Confirm email" do Supabase precisa ficar **desligado** (o e-mail interno não recebe a confirmação). No painel do
   Supabase (Authentication → Users), o usuário aparece como esse e-mail interno. Sem e-mail não há "esqueci a senha"
   por mensagem: quem redefine é o mestre.
+- **Redefinir a senha (pedido em 24/12):** na Mesa, "Redefinir senha": o mestre escolhe o jogador, digita a senha nova e
+  passa para ele. Quem decide se pode é o banco (`pode_redefinir_senha`, perguntado com a sessão do mestre; só depois a
+  secret key troca): a conta que este mestre criou, ou a conta antiga (sem `criado_por`) com ficha numa mesa dele e sem
+  mesa nem ficha com outro mestre. **Nunca a conta de quem é mestre.** O e-mail das contas antigas não é mostrado.
+  Junto, **o dono de uma ficha não muda** (gatilho `travar_dono`): o mestre conseguia trocar `dono_id` pela API e pôr a
+  conta de outra pessoa na mesa dele.
 - **Várias mesas:** o mestre pode ter várias. Cada jogador tem **um** personagem vivo, e a mesma ficha pode estar
   em várias mesas ao mesmo tempo (`mesa_personagens`); `personagens.campanha_id` é só a mesa de origem.
   A mesa aberta fica no cookie `grimorio_mesa` e o papel (mestre/player) vale para ela.
@@ -263,6 +269,7 @@ O usuário roda cada migration no **SQL Editor do Supabase** antes do push do c�
 | `20261223050000_inventario_unico` | Coluna `espacos` (total; só o mestre muda), que começa com a soma dos três; `entregar_item` conta o total e trava a ficha. Rodar **antes** de publicar o app | sim |
 | `20261223060000_perfis_e_catalogo` | Fecha os vazamentos da sessão simulada: cada um lê só o próprio perfil, o de quem está numa mesa com ele e (o mestre) o dos jogadores que criou ou que têm ficha numa mesa dele (`pode_ver_perfil`); o jogador lê só as cartas do próprio baralho e só as imagens dos itens do inventário e das cartas do baralho dele (`pode_ver_catalogo` pelo caminho inteiro); a regra antiga da pasta da mesa vale só para retratos | sim |
 | `20261223070000_limpeza_imagens_de_novo` | Reinstala a limpeza de imagens (a de 30/10 não estava no banco de produção): fila `imagens_descartadas`, `imagens_para_apagar`, `pode_descartar_imagem`, gatilho ao apagar mesa e o limite do bucket (só WebP até 1 MB). Pode rodar mais de uma vez; termina com uma conferência de 8 linhas "ok" | sim (8 de 8 "ok" em 23/12) |
+| `20261224000000_redefinir_senha` | `pode_redefinir_senha` (quem o mestre pode trocar a senha) e gatilho `travar_dono` (o dono e a mesa de origem da ficha não mudam). Pode rodar mais de uma vez; termina com 2 linhas "ok". Rodar **antes** de publicar o app | sim |
 
 ## Estado atual
 
@@ -314,6 +321,7 @@ O ping passou a ser de 6 em 6 horas. Se o keep-alive do GitHub falhar com `Could
 deploy da Vercel falhou. Atualizado para 16.4.6. Se um deploy falhar do nada, rode `npm run build` local e procure esse erro.
 
 **Ainda não testado logado:**
+- Redefinir a senha: trocar a de um jogador e ele entrar com a nova, e a de uma conta antiga.
 - Os colegas da mesa com o nome, depois da migration `perfis_e_catalogo` (o resto dela foi testado logado em 23/12:
   nomes na Mesa e no memorial, e o jogador vendo só a carta, o item e a imagem dele, também direto pela API).
 - O acesso criado pelo mestre: "Novo jogador" na Mesa (a ficha aparece na mesa e o jogador entra com o usuário e a
@@ -387,7 +395,6 @@ deploy da Vercel falhou. Atualizado para 16.4.6. Se um deploy falhar do nada, ro
 
 **Técnicas, sem pressa**
 - Tipos gerados do banco (`lib/tipos.ts`) — precisa do token do Supabase CLI.
-- Redefinir senha: o login não tem e-mail, então não existe "esqueci a senha" por mensagem. Hoje o mestre redefine pelo painel do Supabase; com a secret key no servidor, dá para ele redefinir a senha do jogador pelo app.
 - Dar um nome de usuário às contas antigas (hoje elas entram com o e-mail no campo Usuário).
 - Remoção de item ao vivo: o jogador com a ficha aberta só vê ao voltar para a aba ou recarregar.
 - Opcional: domínio melhor na Vercel (e atualizar a Site URL no Supabase depois).

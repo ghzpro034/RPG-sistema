@@ -46,6 +46,9 @@ export type Falecido = {
 /** personagem que está em outra mesa deste mestre e pode ser trazido para esta */
 export type Disponivel = { id: string; nome: string; mesas: string[] };
 
+/** jogador desta mesa (com ficha, sem ficha ou no memorial), para o mestre redefinir a senha */
+export type Jogador = { id: string; nome: string; personagens: string[] };
+
 /** jogador que já tem acesso e está sem ficha viva nesta mesa (o personagem morreu, ou a ficha ainda não nasceu) */
 export type SemFicha = { id: string; nome: string };
 
@@ -61,6 +64,8 @@ export type DadosMesa = {
   disponiveis: Disponivel[];
   /** quem pode ganhar uma ficha nova sem criar outro acesso */
   semFicha: SemFicha[];
+  /** todos os jogadores daqui, sem repetir */
+  jogadores: Jogador[];
   memorial: Falecido[];
   /** quando o servidor montou estes dados: a Mesa remonta a cada carga nova (ex.: depois de reconectar) */
   carregadoEm: string;
@@ -150,7 +155,20 @@ export async function carregarMesa(campanhaId: string, mestreId: string, outrasM
     semFicha.set(f.dono_id, { id: f.dono_id, nome: f.profiles?.nome ?? "Jogador" });
   }
 
+  // todos os jogadores daqui, cada um com os personagens dele (o do memorial entra depois do vivo)
+  const jogadores = new Map<string, Jogador>();
+  const juntar = (id: string, nome: string, personagem?: string) => {
+    if (id === mestreId) return;
+    const atual = jogadores.get(id) ?? { id, nome, personagens: [] };
+    if (personagem) atual.personagens.push(personagem);
+    jogadores.set(id, atual);
+  };
+  for (const p of personagens) juntar(p.dono_id, p.profiles?.nome ?? "Jogador", p.nome);
+  for (const f of falecidos) juntar(f.dono_id, f.profiles?.nome ?? "Jogador", `${f.nome}, no memorial`);
+  for (const j of semFicha.values()) juntar(j.id, j.nome);
+
   return {
+    jogadores: [...jogadores.values()].sort((a, b) => a.nome.localeCompare(b.nome)),
     personagens: personagens.map(({ profiles, inventario, ...p }) => ({
       ...p,
       jogador: profiles?.nome ?? "Jogador",
