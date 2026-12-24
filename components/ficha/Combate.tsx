@@ -1,7 +1,8 @@
 "use client";
 
-import { Crosshair, Shield, Swords, Zap } from "lucide-react";
+import { ChevronDown, Crosshair, Shield, Swords, Zap } from "lucide-react";
 import { cn } from "cn";
+import { useState } from "react";
 import { ALVO_COMBATE, useAvisos } from "@/components/ficha/avisos";
 import { useFicha } from "@/components/ficha/contexto";
 import { BotoesDeDano } from "@/components/ficha/Dano";
@@ -15,6 +16,7 @@ export function Combate({ atributos, inventario }: { atributos: Atributo[]; inve
   const { personagem, morto, editando } = useFicha();
   const { combate: estado, minhaVez } = useAvisos();
   const { rolarTiro, rolarD20, recuperarFoco, rolando } = useRolador();
+  const [armaAberta, setArmaAberta] = useState<string | null>(null);
   if (!estado?.em_combate || morto) return null;
 
   const grupo = estado.grupos[personagem.id];
@@ -99,14 +101,29 @@ export function Combate({ atributos, inventario }: { atributos: Atributo[]; inve
       </div>
       {/* o dano logo abaixo do tiro: no celular o inventário fica várias telas abaixo */}
       {armas.length > 0 ? (
-        <ul className="flex flex-col gap-3 text-foreground" aria-label="Dano das armas">
+        // cada arma abre ao toque: com os botões todos à mostra, o painel empurrava o resto da ficha
+        <ul className="flex flex-col text-foreground" aria-label="Dano das armas">
           {armas.map(({ id, item }) => (
-            <li key={id} className="flex flex-col gap-2 border-t border-border pt-3">
-              <p className="text-lg leading-tight break-words">
-                {item.nome}
-                {item.efeito && <span className="font-heading text-base text-ouro"> · {item.efeito}</span>}
-              </p>
-              <BotoesDeDano inventarioId={id} dano={item.dano!} desabilitado={editando} />
+            <li key={id} className="border-t border-border">
+              <button
+                type="button"
+                aria-expanded={armaAberta === id}
+                onClick={() => setArmaAberta(armaAberta === id ? null : id)}
+                className="flex min-h-12 w-full items-center gap-3 rounded-md py-1 text-left"
+              >
+                <span className="min-w-0 flex-1 text-lg leading-tight break-words">{item.nome}</span>
+                <span className="font-bold text-instavel tabular-nums">{item.dano}</span>
+                <ChevronDown
+                  className={cn("size-5 shrink-0 text-muted-foreground transition-transform", armaAberta === id && "rotate-180")}
+                  aria-hidden
+                />
+              </button>
+              {armaAberta === id && (
+                <div className="flex flex-col gap-2 pb-3">
+                  {item.efeito && <p className="font-heading text-base text-ouro">{item.efeito}</p>}
+                  <BotoesDeDano inventarioId={id} dano={item.dano!} desabilitado={editando} />
+                </div>
+              )}
             </li>
           ))}
         </ul>

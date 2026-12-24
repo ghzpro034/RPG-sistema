@@ -209,11 +209,12 @@ function Conteudo({ dados }: { dados: DadosFicha }) {
       {/* o teste que o mestre pediu aparece antes de tudo */}
       <Pedidos />
       <Cabecalho retratoInicial={dados.retratoUrl} cartas={ao.cartas} />
-      {/* só aparece durante o combate da mesa aberta */}
-      <Combate atributos={dados.atributos} inventario={ao.inventario} />
-      {!morto && <TelaAcesa />}
       <Divisor />
-      <Vitais id={ALVO_VIDA} />
+      {/* a vida vem antes do combate: é o que o jogador mais olha e mexe no meio da luta */}
+      <Vitais id={ALVO_VIDA}>
+        {/* só aparece durante o combate da mesa aberta */}
+        <Combate atributos={dados.atributos} inventario={ao.inventario} />
+      </Vitais>
       <Divisor />
       <Atributos id={ALVO_DADO} inicial={dados.atributos} />
       <Divisor />
@@ -277,6 +278,8 @@ function Conteudo({ dados }: { dados: DadosFicha }) {
           />
         </TabsContent>
       </Tabs>
+      {/* liga-se uma vez só: fica no fim, sem empurrar a ficha para baixo */}
+      {!morto && <TelaAcesa />}
     </>
   );
 }

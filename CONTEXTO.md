@@ -68,7 +68,12 @@ acesso de um jogador e redefinir a senha dele (`lib/supabase/admin.ts`, decidido
   linha ("Teste pedido", "É a sua vez!") que leva até lá, e o Android vibra quando o aviso chega (o iPhone não deixa um
   site vibrar). Essa leitura fica em `components/ficha/avisos.tsx`, que relê ao voltar para o app. A altura da barra é
   a variável `--barra`, usada no `scroll-mt` das seções. Durante o combate, o painel mostra o dano das armas logo
-  abaixo do tiro: os itens equipados e os que não se equipam (o que o mestre ainda não marcou como arma).
+  abaixo do tiro: os itens equipados e os que não se equipam (o que o mestre ainda não marcou como arma). Cada arma é
+  uma linha (nome e dado) e os botões de dano abrem ao toque.
+- **Ordem da ficha no celular (24/12):** cabeçalho, **vida**, combate, estados (com Corrupção e Sinergia), atributos
+  e as abas; a vida vem antes do combate porque é o que mais se olha e mexe na luta. O combate entra no meio de
+  `Vitais.tsx` (`children`); em tela larga fica depois do bloco inteiro. "Manter a tela acesa" fica no fim, antes dos
+  companheiros.
 - **Menos rolagem e mais conforto (24/12):** os companheiros de mesa vão no fim da ficha e a dica de instalar é baixa,
   para o nome aparecer na primeira tela. No inventário cada item fica recolhido (nome, dano, quantidade, raridade e se
   está equipado) e abre ao toque; os abertos ficam em `Ficha.tsx`, porque o inventário é remontado quando o banco muda.

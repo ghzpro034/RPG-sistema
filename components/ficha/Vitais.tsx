@@ -81,8 +81,8 @@ function DigitarVida() {
   );
 }
 
-// Coluna da esquerda da ficha: vida, estado, corrupção e congelado.
-export function Vitais({ id }: { id?: string }) {
+// Coluna da esquerda da ficha: vida, estado, corrupção e congelado. children (o combate) entra logo abaixo da vida.
+export function Vitais({ id, children }: { id?: string; children?: React.ReactNode }) {
   const { personagem: p, editando, travado, salvarDepois, morto, souMestre } = useFicha();
   const estado = estadoDe(p.vida, p.vida_max, p.limiar_instavel, p.limiar_ferido);
   // limites do estado e do frio: só o mestre mexe
@@ -171,6 +171,9 @@ export function Vitais({ id }: { id?: string }) {
             </div>
           ))}
       </div>
+
+      {/* no celular, antes dos estados, para o combate não ficar uma tela abaixo; em tela larga, no fim do bloco */}
+      <div className="empty:hidden sm:order-last sm:col-span-2">{children}</div>
 
       {/* Estados, com o atual em destaque e o que ele impõe */}
       <div className="flex flex-col gap-2">
