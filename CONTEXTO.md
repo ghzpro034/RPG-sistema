@@ -4,7 +4,7 @@
 > atualize no mesmo commit de qualquer mudança que altere o que está escrito aqui (nova função,
 > migration, decisão de regra, pendência resolvida ou nova).
 >
-> Última atualização: 2026-12-24
+> Última atualização: 2026-12-25
 >
 > Visão completa (histórico, decisões com o porquê, banco, desempenho): [`RELATORIO.md`](RELATORIO.md).
 
@@ -326,6 +326,9 @@ o SQL Editor do Supabase corta o script dentro de uma função que tenha um arra
 (`array` + `[]` + `::text[]`) e dá "unterminated dollar-quoted string". Escreva o vazio como `'{}'::text[]` e evite
 `array(select ...)` (use `coalesce((select array_agg(...)), '{}')`). Migrations novas terminam com uma conferência
 (`select` com "ok" por item) para o mestre ver que tudo ficou no banco.
+Em 25/12 o banco de produção inteiro foi conferido contra as migrations: pela API (49 funções, 19 tabelas e 47
+colunas) e por uma consulta só de leitura no SQL Editor (29 gatilhos, 44 regras de acesso, RLS ligado nas 19 tabelas e
+14 funções), tudo presente.
 
 **Lição (24/11):** o Supabase pausou entre 16 e 19/11 mesmo com o keep-alive antigo, porque a consulta recebia
 "sem permissão" e isso não contou como uso. O batimento precisa ser uma operação que dá certo (hoje, uma escrita).
