@@ -5,12 +5,18 @@ import { cn } from "cn";
 import { useState } from "react";
 import { useFicha } from "@/components/ficha/contexto";
 import { Button } from "@/components/ui/button";
+import type { Carta } from "@/lib/ficha-tipos";
 
-// "Engana a morte 1 vez" (Agraciado): o player marca que usou; só o mestre devolve.
-export function EnganarMorte() {
+// "engana a morte", "enganar a morte"… escrito nos efeitos da carta
+const ENGANA_A_MORTE = /engan\p{L}*\s+a\s+morte/iu;
+
+// "Engana a morte 1 vez": não é de todos, só de quem tem uma carta que diz isso (ex.: Agraciado).
+// O player marca que usou; só o mestre devolve.
+export function EnganarMorte({ cartas }: { cartas: Carta[] }) {
   const { personagem, souMestre, salvar, morto } = useFicha();
   const [confirmando, setConfirmando] = useState(false);
   const usado = personagem.enganou_morte;
+  if (!cartas.some((c) => c.efeitos.some((e) => ENGANA_A_MORTE.test(e)))) return null;
 
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-4">

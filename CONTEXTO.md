@@ -211,7 +211,9 @@ acesso de um jogador e redefinir a senha dele (`lib/supabase/admin.ts`, decidido
   `anotacoes`. **Só o dono da ficha escreve; o mestre das mesas dela só lê** (o banco garante) e os outros jogadores não
   veem nada; a tela avisa o jogador de que o mestre lê. No memorial, só leitura. Salva sozinha 0,8 s depois da última
   letra; o que não foi salvo fica guardado fora da aba e é reenviado (`components/ficha/Anotacoes.tsx`).
-- **Enganar a morte:** vem de carta (ex.: Agraciado); fica riscado depois de usado.
+- **Enganar a morte:** não é de todos os personagens (corrigido pelo usuário em 25/12): vem de carta (ex.: Agraciado, do
+  Ivan). O bloco só aparece na ficha que tem uma carta com "engana a morte" escrito nos efeitos; fica riscado depois de
+  usado, e só o mestre devolve.
 
 ## Decisões de funcionamento
 

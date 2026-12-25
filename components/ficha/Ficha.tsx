@@ -292,7 +292,7 @@ function Conteudo({ dados }: { dados: DadosFicha }) {
             campanhaAtual={dados.campanhaAtual}
             aoMudar={ao.recarregarCartas}
           />
-          <EnganarMorte />
+          <EnganarMorte cartas={ao.cartas} />
         </TabsContent>
         <TabsContent value="conhecimento">
           <Conhecimento />

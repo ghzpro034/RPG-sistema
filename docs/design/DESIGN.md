@@ -224,7 +224,7 @@ colunas ([captura](telas/16-ficha-completa-pc.png)).
 | **Baralho** | Arquétipos (até 3) e traumas. A carta fica à esquerda e o texto à direita. "Usar" mostra o custo |
 | **Inventário** | Espaços ocupados, dentes, os três espaços "Equipado" e a lista. Cada item abre ao toque |
 | **Conhecimento** | As 16 áreas; as dominantes ficam em laranja, com uma seta |
-| **Habilidade e Caminho** | Habilidade única, cartas de Caminho e "Engana a morte 1 vez" |
+| **Habilidade e Caminho** | Habilidade única e cartas de Caminho. "Engana a morte 1 vez" só aparece para quem tem uma carta que diz isso |
 | **Memórias e Graças** | Memórias de cada arma, com as bloqueadas em contorno, e as graças |
 | **Anotações** | Notas do jogador. O texto avisa que o mestre também lê |
 
