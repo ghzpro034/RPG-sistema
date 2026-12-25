@@ -81,6 +81,13 @@ acesso de um jogador e redefinir a senha dele (`lib/supabase/admin.ts`, decidido
   soma vida de uma vez. "Manter a tela acesa" (`TelaAcesa.tsx`, só em tela de toque) usa o Wake Lock do navegador.
   A 320 px a barra presa também tem o atalho das cartas. Por contraste (mínimo de 4,5:1), o círculo de Mental usa um
   azul mais escuro, e o azul do Incomum, o roxo da Corrupção e o vermelho ficaram um pouco mais claros.
+- **Ajustes de leitura e de combate (25/12):** os algarismos da Cormorant são alinhados por `font-feature-settings: "lnum"`
+  no `html` (com `lining-nums`, o `tabular-nums` de um elemento apagaria). "Morrendo" escrito usa `morrendo-texto`; o
+  vermelho escuro `morrendo` fica só na bandeira e na barra. Durante a luta a barra presa ganha o atalho do combate, e o
+  painel mostra a última rolagem e explica o D6, o Defender e o Recuperar Foco em texto (nada depende de passar o
+  mouse). Recuperar Foco desliga com o motivo (`motivoSemFoco` em `lib/estado.ts`, a mesma regra de `recuperar_foco`,
+  que continua decidindo no banco: **quem mudar uma muda a outra**). Item sem imagem usa sempre `ImagemDoItem.tsx`. O
+  topo fica numa linha só no celular: para o mestre, só o sigilo, sem o nome do RPG.
 - Interface, código (nomes de funções e variáveis) e comentários **em português**.
 - **Regras e permissões ficam no banco** (RLS, RPC, trigger), nunca só no front.
 
@@ -108,6 +115,7 @@ acesso de um jogador e redefinir a senha dele (`lib/supabase/admin.ts`, decidido
 - `supabase/migrations/` — esquema em ordem (tabela abaixo). `supabase/diagnosticos/imagens.sql` é só leitura.
 - `public/` — `sw.js` (service worker: mostra `offline.html` sem internet e guarda as imagens do RPG), `icones/`,
   `cartas/` (as 19 artes do Compêndio em WebP: `arquetipo-*.webp` e `trauma-*.webp`).
+- `docs/design/DESIGN.md` — o design, as telas e o UI/UX, com capturas (dados fictícios), paleta e o que ficou para depois.
 - `scripts/gerar-icones.mjs` — gera os ícones do PWA a partir de `scripts/icone-origem.svg`.
 
 ## Regras do jogo (confirmadas pelo usuário)

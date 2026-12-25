@@ -11,6 +11,7 @@ import { Estrelas } from "@/components/ficha/Inventario";
 import type { FormaGraca, Graca, ItemInventario, Raridade } from "@/lib/ficha-tipos";
 import { createClient } from "@/lib/supabase/client";
 import { Vazio } from "@/components/Estados";
+import { ImagemDoItem } from "@/components/ImagemDoItem";
 
 const ROMANOS = ["I", "II", "III", "IV", "V"];
 
@@ -72,10 +73,7 @@ function Memorias({
     <li className="flex flex-col gap-4 sm:flex-row">
       <div className="flex gap-3 sm:w-64 sm:flex-col">
         <div className={cn("size-24 shrink-0 overflow-hidden rounded-md border-4 bg-secondary", BORDA_RARIDADE[item.raridade])}>
-          {item.imagemUrl && (
-            // eslint-disable-next-line @next/next/no-img-element -- URL assinada do Supabase
-            <img src={item.imagemUrl} alt="" className="size-full object-cover" />
-          )}
+          <ImagemDoItem url={item.imagemUrl} />
         </div>
         <div className="min-w-0">
           <h3 className={cn("text-2xl leading-tight", COR_RARIDADE[item.raridade])}>{item.nome}</h3>

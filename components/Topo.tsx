@@ -7,18 +7,18 @@ import type { Papel } from "@/lib/sessao";
 // Barra do topo: mesa aberta (toque para trocar), atalhos do mestre e sair.
 export function Topo({ mesa, papel, nome }: { mesa: string | null; papel: Papel | null; nome: string | null }) {
   return (
-    <div className="flex min-w-0 flex-wrap items-center justify-end gap-1 sm:gap-3">
+    <div className="flex min-w-0 items-center justify-end gap-1 sm:gap-3">
       {mesa && (
         <Link
           href="/mesas"
-          className={buttonVariants({ variant: "outline", size: "sm", className: "h-11 max-w-36 min-w-0 sm:h-8 sm:max-w-60" })}
+          className={buttonVariants({ variant: "outline", size: "sm", className: "h-11 max-w-36 min-w-0 shrink! sm:h-auto sm:min-h-8 sm:max-w-60" })}
         >
-          <span className="truncate">{mesa}</span>
+          <span className="line-clamp-2 text-left leading-tight break-words whitespace-normal">{mesa}</span>
           <ChevronsUpDown className="text-muted-foreground" />
         </Link>
       )}
       {papel === "mestre" && (
-        <nav className="flex items-center" aria-label="Mestre">
+        <nav className="flex shrink-0 items-center" aria-label="Mestre" data-mestre>
           {/* no celular só os ícones, para o topo caber numa linha; o nome fica para leitores de tela */}
           <Link href="/mesa" className={buttonVariants({ variant: "ghost", size: "sm", className: "h-11 min-w-11 sm:h-8 sm:min-w-0" })}>
             <LayoutDashboard className="sm:hidden" aria-hidden />

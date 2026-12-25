@@ -241,7 +241,7 @@ export function Baralho({
                   )}
                   {textoDoBonus(c.bonus_ficha) && (
                     <p className="text-base text-muted-foreground">
-                      Soma na ficha: <span className="font-heading text-ouro">{textoDoBonus(c.bonus_ficha)}</span>
+                      Soma na ficha: <span className="font-bold text-ouro">{textoDoBonus(c.bonus_ficha)}</span>
                     </p>
                   )}
                   {c.custo && (

@@ -19,7 +19,7 @@ export const corDoEstado: Record<Estado, string> = {
   Estável: "text-estavel",
   Ferido: "text-ferido",
   Instável: "text-instavel",
-  Morrendo: "text-morrendo",
+  Morrendo: "text-morrendo-texto",
 };
 
 export const fundoDoEstado: Record<Estado, string> = {
@@ -28,6 +28,23 @@ export const fundoDoEstado: Record<Estado, string> = {
   Instável: "bg-instavel",
   Morrendo: "bg-morrendo",
 };
+
+// a bandeira: a de Morrendo guarda o vermelho escuro por dentro
+export const bandeiraDoEstado: Record<Estado, string> = {
+  Estável: "fill-estavel text-estavel",
+  Ferido: "fill-ferido text-ferido",
+  Instável: "fill-instavel text-instavel",
+  Morrendo: "fill-morrendo text-morrendo-texto",
+};
+
+// Por que Recuperar Foco não dá agora (null = dá). É a mesma regra de recuperar_foco, que continua decidindo no banco:
+// só Estável, e o Órfão também quando Ferido.
+export function motivoSemFoco(estado: Estado, pe: number, peMax: number, orfao: boolean): string | null {
+  if (estado === "Morrendo") return "Morrendo não age.";
+  if (estado === "Instável" || (estado === "Ferido" && !orfao)) return `${estado} não recupera foco.`;
+  if (pe >= peMax) return "O PE já está no máximo.";
+  return null;
+}
 
 // o que cada estado impõe em combate (Compêndio)
 export const EFEITO_DO_ESTADO: Record<Estado, string> = {

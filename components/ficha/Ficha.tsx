@@ -1,7 +1,23 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { Check, Dices, HeartPulse, Layers, Loader2, Pencil, ScrollText, Skull, Swords, TriangleAlert } from "lucide-react";
+import {
+  Backpack,
+  Brain,
+  Check,
+  Dices,
+  Gem,
+  HeartPulse,
+  Layers,
+  Loader2,
+  NotebookPen,
+  Pencil,
+  ScrollText,
+  Skull,
+  Sparkles,
+  Swords,
+  TriangleAlert,
+} from "lucide-react";
 import { cn } from "cn";
 import { Anotacoes } from "@/components/ficha/Anotacoes";
 import { Atributos } from "@/components/ficha/Atributos";
@@ -97,6 +113,7 @@ function AvisosDaBarra() {
 // o PE o tempo todo e leva a cada parte com um toque. Editando, ela guarda o "Concluir".
 function BarraFixa() {
   const { personagem, editando, setEditando, status, morto } = useFicha();
+  const { combate } = useAvisos();
   if (morto) {
     return (
       <div className="flex flex-col items-center gap-1 rounded-xl border border-white/15 bg-card px-4 py-4 text-center">
@@ -130,6 +147,12 @@ function BarraFixa() {
                 <span className="font-sans text-sm">PE</span> {personagem.pe}
               </span>
             </Atalho>
+            {/* durante a luta, mesmo fora da vez: Defender é reação */}
+            {combate?.em_combate && (
+              <Atalho alvo={ALVO_COMBATE} rotulo="Ir para o combate">
+                <Swords className="size-4 text-instavel" aria-hidden />
+              </Atalho>
+            )}
             <Atalho alvo={ALVO_CARTAS} rotulo="Ir para as cartas e o inventário">
               <Layers className="size-4" aria-hidden />
               <span className="hidden min-[400px]:inline">Cartas</span>
@@ -139,6 +162,7 @@ function BarraFixa() {
         {/* no celular só o ícone, para a barra caber; o texto fica para leitores de tela */}
         <span className="flex shrink-0 items-center gap-1.5 text-base text-muted-foreground" aria-live="polite">
           {status === "salvando" && <Loader2 className="size-4 animate-spin" aria-hidden />}
+          {status === "salvo" && <Check className="size-4 text-estavel sm:hidden" aria-hidden />}
           {status === "erro" && <TriangleAlert className="size-4 text-instavel" aria-hidden />}
           <span className={cn(status === "erro" ? "text-instavel" : "sr-only sm:not-sr-only")}>{TEXTO_STATUS[status]}</span>
         </span>
@@ -163,7 +187,14 @@ const TIPOS_BARALHO = ["arquetipo", "trauma"] as const;
 const TIPOS_HABILIDADE = ["habilidade", "caminho"] as const;
 
 // A aba aberta fica guardada no aparelho: ao recarregar, o jogador volta para onde estava.
-const ABAS = ["baralho", "inventario", "conhecimento", "habilidade", "memorias", "anotacoes"];
+const ABAS = [
+  { valor: "baralho", nome: "Baralho", Icone: Layers },
+  { valor: "inventario", nome: "Inventário", Icone: Backpack },
+  { valor: "conhecimento", nome: "Conhecimento", Icone: Brain },
+  { valor: "habilidade", nome: "Habilidade e Caminho", Icone: Sparkles },
+  { valor: "memorias", nome: "Memórias e Graças", Icone: Gem },
+  { valor: "anotacoes", nome: "Anotações", Icone: NotebookPen },
+];
 const semAssinatura = () => () => {};
 
 function useAbaGuardada(chave: string) {
@@ -180,7 +211,7 @@ function useAbaGuardada(chave: string) {
     () => null,
   );
   const [escolhida, setEscolhida] = useState<string | null>(null);
-  const aba = escolhida ?? (guardada && ABAS.includes(guardada) ? guardada : "baralho");
+  const aba = escolhida ?? (guardada && ABAS.some((a) => a.valor === guardada) ? guardada : "baralho");
 
   function trocar(nova: string) {
     setEscolhida(nova);
@@ -214,7 +245,7 @@ function Conteudo({ dados }: { dados: DadosFicha }) {
       {/* a vida vem antes do combate: é o que o jogador mais olha e mexe no meio da luta */}
       <Vitais id={ALVO_VIDA}>
         {/* só aparece durante o combate da mesa aberta */}
-        <Combate atributos={dados.atributos} inventario={ao.inventario} />
+        <Combate atributos={dados.atributos} inventario={ao.inventario} cartas={ao.cartas} />
       </Vitais>
       <Divisor />
       <Atributos id={ALVO_DADO} inicial={dados.atributos} />
@@ -223,12 +254,11 @@ function Conteudo({ dados }: { dados: DadosFicha }) {
       <Tabs id={ALVO_CARTAS} value={aba} onValueChange={(v) => trocarAba(String(v))} className="scroll-mt-(--barra) gap-4">
         {/* todas as abas à vista, sem rolar para o lado: 2 colunas no celular, 3 no tablet, uma linha no PC */}
         <TabsList className="grid! h-auto! w-full grid-cols-2 gap-1 sm:grid-cols-3 lg:flex! lg:flex-nowrap">
-          <TabsTrigger value="baralho" className="h-11 px-3 text-base lg:flex-1">Baralho</TabsTrigger>
-          <TabsTrigger value="inventario" className="h-11 px-3 text-base lg:flex-1">Inventário</TabsTrigger>
-          <TabsTrigger value="conhecimento" className="h-11 px-3 text-base lg:flex-1">Conhecimento</TabsTrigger>
-          <TabsTrigger value="habilidade" className="h-11 px-3 text-base lg:flex-1">Habilidade e Caminho</TabsTrigger>
-          <TabsTrigger value="memorias" className="h-11 px-3 text-base lg:flex-1">Memórias e Graças</TabsTrigger>
-          <TabsTrigger value="anotacoes" className="h-11 px-3 text-base lg:flex-1">Anotações</TabsTrigger>
+          {ABAS.map(({ valor, nome, Icone }) => (
+            <TabsTrigger key={valor} value={valor} className="h-11 px-1 text-sm min-[390px]:text-base sm:px-2 lg:flex-1">
+              <Icone className="hidden min-[360px]:block" aria-hidden /> {nome}
+            </TabsTrigger>
+          ))}
         </TabsList>
         <TabsContent value="baralho">
           <Baralho

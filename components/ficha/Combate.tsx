@@ -6,16 +6,25 @@ import { useState } from "react";
 import { ALVO_COMBATE, useAvisos } from "@/components/ficha/avisos";
 import { useFicha } from "@/components/ficha/contexto";
 import { BotoesDeDano } from "@/components/ficha/Dano";
-import { useRolador } from "@/components/ficha/rolador";
+import { Resultado, detalheDe, rotuloDe, useRolador } from "@/components/ficha/rolador";
 import { Button } from "@/components/ui/button";
 import { NOME_GRUPO, passoAtual } from "@/lib/combate";
-import type { Atributo, ItemInventario } from "@/lib/ficha-tipos";
+import { estadoDe, motivoSemFoco } from "@/lib/estado";
+import type { Atributo, Carta, ItemInventario } from "@/lib/ficha-tipos";
 
 // Aparece na ficha só durante o combate da mesa: o grupo, de quem é a vez e as ações de combate.
-export function Combate({ atributos, inventario }: { atributos: Atributo[]; inventario: ItemInventario[] }) {
+export function Combate({
+  atributos,
+  inventario,
+  cartas,
+}: {
+  atributos: Atributo[];
+  inventario: ItemInventario[];
+  cartas: Carta[];
+}) {
   const { personagem, morto, editando } = useFicha();
   const { combate: estado, minhaVez } = useAvisos();
-  const { rolarTiro, rolarD20, recuperarFoco, rolando } = useRolador();
+  const { rolarTiro, rolarD20, recuperarFoco, rolando, historico } = useRolador();
   const [armaAberta, setArmaAberta] = useState<string | null>(null);
   if (!estado?.em_combate || morto) return null;
 
@@ -23,6 +32,13 @@ export function Combate({ atributos, inventario }: { atributos: Atributo[]; inve
   const passo = passoAtual(estado);
   const resistencia = atributos.find((a) => a.nome === "Resistência");
   const semAcao = rolando || editando;
+  const semFoco = motivoSemFoco(
+    estadoDe(personagem.vida, personagem.vida_max, personagem.limiar_instavel, personagem.limiar_ferido),
+    personagem.pe,
+    personagem.pe_max,
+    cartas.some((c) => c.arte === "arquetipo-orfao"),
+  );
+  const ultima = historico[0];
   // o que dá para usar agora: o equipado e o que não se equipa (o que o mestre ainda não marcou como arma)
   const comDano = inventario.filter((i) => i.item.dano);
   const armas = comDano
@@ -72,7 +88,6 @@ export function Combate({ atributos, inventario }: { atributos: Atributo[]; inve
           className="h-12"
           disabled={semAcao}
           onClick={() => rolarTiro(true)}
-          title="Atirador focado ou arma avançada: sem chance de erro"
         >
           <Crosshair /> Atirar D6
         </Button>
@@ -83,7 +98,6 @@ export function Combate({ atributos, inventario }: { atributos: Atributo[]; inve
             className="h-12"
             disabled={semAcao}
             onClick={() => rolarD20(resistencia.id)}
-            title="Reação: D20 de Resistência. Passou: o dano cai pela metade"
           >
             <Shield /> Defender
           </Button>
@@ -92,13 +106,24 @@ export function Combate({ atributos, inventario }: { atributos: Atributo[]; inve
           variant="outline"
           size="lg"
           className="h-12"
-          disabled={semAcao || personagem.pe >= personagem.pe_max}
+          disabled={semAcao || semFoco !== null}
           onClick={recuperarFoco}
-          title="+2 PE. Fica vulnerável (sem redução de dano) e sem ação secundária até o próximo turno"
+          aria-describedby="combate-foco"
         >
           <Zap /> Recuperar Foco
         </Button>
       </div>
+      {/* o painel do resultado fecha sozinho; aqui o último número continua à vista */}
+      {ultima && (
+        <p className="flex flex-wrap items-baseline gap-x-2 text-base text-foreground">
+          <span className="font-rotulo text-xs tracking-[0.2em] text-muted-foreground uppercase">Última rolagem</span>
+          <span className="font-bold">{ultima.atributo}</span>
+          <Resultado rolagem={ultima} className="text-xl leading-none" />
+          <span className="text-muted-foreground">
+            {[rotuloDe(ultima), detalheDe(ultima)].filter(Boolean).join(" · ")}
+          </span>
+        </p>
+      )}
       {/* o dano logo abaixo do tiro: no celular o inventário fica várias telas abaixo */}
       {armas.length > 0 ? (
         // cada arma abre ao toque: com os botões todos à mostra, o painel empurrava o resto da ficha
@@ -135,9 +160,24 @@ export function Combate({ atributos, inventario }: { atributos: Atributo[]; inve
         )
       )}
 
-      <p className="text-base leading-snug text-muted-foreground">
-        Defender rola o D20 de Resistência. Recuperar Foco dá +2 PE, mas deixa vulnerável até o próximo turno.
-      </p>
+      {/* escrito, e não ao passar o mouse: no celular não há como passar o mouse */}
+      <ul className="flex flex-col gap-1 text-base leading-snug text-muted-foreground">
+        <li>
+          <b className="text-foreground">Atirar D6:</b> atirador focado ou arma avançada, sem chance de erro. Nos outros
+          casos, D8.
+        </li>
+        <li>
+          <b className="text-foreground">Defender:</b> D20 de Resistência; se passar, o dano cai pela metade.
+        </li>
+        <li id="combate-foco">
+          <b className="text-foreground">Recuperar Foco:</b>{" "}
+          {semFoco ? (
+            <span className="text-ferido">{semFoco}</span>
+          ) : (
+            "+2 PE, mas fica vulnerável e sem ação secundária até o próximo turno."
+          )}
+        </li>
+      </ul>
     </section>
   );
 }

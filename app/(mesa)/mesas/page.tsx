@@ -39,7 +39,7 @@ async function Mesas() {
                         <Users className="size-5 shrink-0 text-muted-foreground" aria-label="Player" />
                       )}
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-rotulo text-lg font-bold uppercase">{m.nome}</span>
+                        <span className="line-clamp-2 font-rotulo text-lg leading-tight break-words font-bold uppercase">{m.nome}</span>
                         <span className="text-base text-muted-foreground">
                           {m.papel === "mestre" ? "Você mestra" : "Você joga"}
                         </span>

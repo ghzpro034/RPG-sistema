@@ -146,7 +146,7 @@ export function Atributos({ inicial, id }: { inicial: Atributo[]; id?: string })
             Jogue um <span className="font-sans font-bold">D100</span>
           </h2>
           <p className="text-lg leading-snug text-muted-foreground">
-            Ação geral: tire menos que a característica. Especialização: jogue um D20.
+            Ação geral: tire até o valor da característica. Especialização: jogue um D20.
           </p>
           {!editando && !morto && reforcar && (
             <p className="text-base text-ouro">Reforço armado: a próxima rolagem usa 2 dados.</p>
@@ -226,7 +226,7 @@ export function Atributos({ inicial, id }: { inicial: Atributo[]; id?: string })
                         <span className="relative shrink-0">
                           <span
                             className={cn(
-                              "flex size-8 items-center justify-center rounded-full border-2 font-heading text-sm font-bold tabular-nums sm:size-9",
+                              "flex size-8 items-center justify-center rounded-full border-2 text-base leading-none font-bold tabular-nums sm:size-9",
                               borda,
                             )}
                           >
@@ -235,7 +235,7 @@ export function Atributos({ inicial, id }: { inicial: Atributo[]; id?: string })
                           {/* no celular o bônus vai no canto do círculo: ao lado do nome, em duas colunas, ele
                               cortava "CONHECIMENTO" e "ADESTRAMENTO" com "…" */}
                           {a.bonus !== 0 && (
-                            <span className="absolute -top-2 -right-2 rounded-full bg-background px-0.5 font-heading text-sm leading-none text-ouro tabular-nums sm:hidden">
+                            <span className="absolute -top-2 -right-2 rounded-full bg-background px-0.5 text-sm leading-none font-bold text-ouro tabular-nums sm:hidden">
                               {textoDoBonus(a.bonus)}
                             </span>
                           )}
@@ -244,7 +244,7 @@ export function Atributos({ inicial, id }: { inicial: Atributo[]; id?: string })
                           {a.nome}
                         </span>
                         {a.bonus !== 0 && (
-                          <span className="hidden shrink-0 font-heading text-sm text-ouro tabular-nums sm:inline">
+                          <span className="hidden shrink-0 text-base font-bold text-ouro tabular-nums sm:inline">
                             {textoDoBonus(a.bonus)}
                           </span>
                         )}

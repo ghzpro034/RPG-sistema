@@ -4,6 +4,7 @@ import { ChevronDown, Star, Trash2 } from "lucide-react";
 import { cn } from "cn";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { ImagemDoItem } from "@/components/ImagemDoItem";
 import { Contador } from "@/components/ficha/campos";
 import { useFicha } from "@/components/ficha/contexto";
 import { BotoesDeDano } from "@/components/ficha/Dano";
@@ -195,10 +196,7 @@ export function Inventario({
                   className="flex min-h-14 w-full items-center gap-3 rounded-md text-left"
                 >
                   <span className={cn("size-14 shrink-0 overflow-hidden rounded-md border-2 bg-secondary", raridade.borda)}>
-                    {item.imagemUrl && (
-                      // eslint-disable-next-line @next/next/no-img-element -- URL assinada do Supabase
-                      <img src={item.imagemUrl} alt="" className="size-full object-cover" />
-                    )}
+                    <ImagemDoItem url={item.imagemUrl} />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className={cn("block font-heading text-xl leading-tight break-words", raridade.cor)}>

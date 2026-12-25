@@ -28,6 +28,7 @@ import {
 import { apagarImagensSemUso, enviarImagemCatalogo, mensagemDeEnvio } from "@/lib/imagem";
 import { createClient } from "@/lib/supabase/client";
 import { Vazio } from "@/components/Estados";
+import { ImagemDoItem } from "@/components/ImagemDoItem";
 
 const RARIDADES: { valor: Raridade; rotulo: string; cor: string }[] = [
   { valor: "comum", rotulo: "Comum", cor: "text-comum" },
@@ -68,12 +69,7 @@ function Campo({ rotulo, children }: { rotulo: string; children: React.ReactNode
 function Miniatura({ url, className }: { url: string | null; className?: string }) {
   return (
     <div className={cn("flex shrink-0 items-center justify-center overflow-hidden rounded-md bg-secondary", className)}>
-      {url ? (
-        // eslint-disable-next-line @next/next/no-img-element -- URL assinada do Supabase
-        <img src={url} alt="" className="size-full object-cover" />
-      ) : (
-        <ImageIcon className="size-5 text-muted-foreground/40" aria-hidden />
-      )}
+      <ImagemDoItem url={url} />
     </div>
   );
 }

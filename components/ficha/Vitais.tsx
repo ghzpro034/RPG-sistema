@@ -7,7 +7,7 @@ import { Contador, Travado } from "@/components/ficha/campos";
 import { useFicha } from "@/components/ficha/contexto";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { EFEITO_DO_ESTADO, corDoEstado, estadoDe, fundoDoEstado, limiteDeFerido, type Estado } from "@/lib/estado";
+import { EFEITO_DO_ESTADO, bandeiraDoEstado, corDoEstado, estadoDe, fundoDoEstado, limiteDeFerido, type Estado } from "@/lib/estado";
 import { nivelEmNumero, textoDoBonus, type Personagem } from "@/lib/ficha-tipos";
 
 // Ferido abaixo de 50% da vida (ou do número que o mestre pôs); Instável tem limiar próprio; Morrendo em 0.
@@ -184,7 +184,7 @@ export function Vitais({ id, children }: { id?: string; children?: React.ReactNo
             const atual = e === estado;
             return (
               <li key={e} className="flex items-center gap-3" aria-current={atual ? "true" : undefined}>
-                <Flag className={cn("size-6 fill-current", corDoEstado[e], !atual && "opacity-60")} aria-hidden />
+                <Flag className={cn("size-6", bandeiraDoEstado[e], !atual && "opacity-60")} aria-hidden />
                 <span className={cn("w-28 font-heading text-lg", atual ? corDoEstado[e] : "text-muted-foreground")}>
                   {e}
                 </span>

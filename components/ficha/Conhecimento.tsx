@@ -25,7 +25,7 @@ export function Conhecimento() {
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col items-center gap-4 rounded-2xl bg-card px-4 py-6">
-      <h2 className="text-2xl tracking-[0.2em] text-mental uppercase">Conhecimento</h2>
+      <h2 className="text-2xl text-mental">Conhecimento</h2>
       <p className="text-lg">
         {editando ? "Toque para marcar os conhecimentos dominantes:" : "Seus conhecimentos dominantes:"}
       </p>
