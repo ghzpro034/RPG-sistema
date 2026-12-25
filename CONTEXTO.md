@@ -91,7 +91,7 @@ acesso de um jogador e redefinir a senha dele (`lib/supabase/admin.ts`, decidido
   (trocar de mesa), `(mesa)/catalogo` (itens e cartas do mestre). `actions.ts` tem as server actions;
   `manifest.ts`, `icon.png` e `apple-icon.png` são do PWA.
 - `components/ficha/` — blocos da ficha (`Cabecalho`, `Vitais`, `Atributos`, `Baralho`, `Inventario`,
-  `Conhecimento`, `EnganarMorte`, `MemoriasGracas`, `Travas`, `Companheiros`, `Pedidos`), `contexto.tsx`
+  `Conhecimento`, `Anotacoes`, `EnganarMorte`, `MemoriasGracas`, `Travas`, `Companheiros`, `Pedidos`), `contexto.tsx`
   (salvar/sincronizar a ficha) e `rolador.tsx` (D100, Reforçar/Refazer, últimas rolagens).
 - `components/mesa/` — `MesaAoVivo`, `PainelCombate` (ordem e vez), `AplicarDano`, `PedirTeste`, `EntregarItem`,
   `HistoricoAlteracoes`, `TrazerPersonagem`, `Memorial`, `NovoJogador` (o mestre cria a ficha e o acesso), `RedefinirSenha`. `components/combate.ts` tem o hook `useCombate`
@@ -199,6 +199,10 @@ acesso de um jogador e redefinir a senha dele (`lib/supabase/admin.ts`, decidido
   depois que o mestre desbloqueia. Desde a migration `20261223010000`, é o banco que garante isso: o jogador recebe só
   os itens do próprio inventário e só as memórias desbloqueadas (antes a tela escondia, mas os dados iam junto).
 - **Conhecimento:** lista fixa de 16 áreas; as dominantes ficam em destaque.
+- **Anotações (pedido em 25/12):** aba "Anotações" na ficha, com várias notas (título e texto, até 100 por ficha), tabela
+  `anotacoes`. **Só o dono da ficha escreve; o mestre das mesas dela só lê** (o banco garante) e os outros jogadores não
+  veem nada; a tela avisa o jogador de que o mestre lê. No memorial, só leitura. Salva sozinha 0,8 s depois da última
+  letra; o que não foi salvo fica guardado fora da aba e é reenviado (`components/ficha/Anotacoes.tsx`).
 - **Enganar a morte:** vem de carta (ex.: Agraciado); fica riscado depois de usado.
 
 ## Decisões de funcionamento
@@ -288,6 +292,7 @@ O usuário roda cada migration no **SQL Editor do Supabase** antes do push do c�
 | `20261223060000_perfis_e_catalogo` | Fecha os vazamentos da sessão simulada: cada um lê só o próprio perfil, o de quem está numa mesa com ele e (o mestre) o dos jogadores que criou ou que têm ficha numa mesa dele (`pode_ver_perfil`); o jogador lê só as cartas do próprio baralho e só as imagens dos itens do inventário e das cartas do baralho dele (`pode_ver_catalogo` pelo caminho inteiro); a regra antiga da pasta da mesa vale só para retratos | sim |
 | `20261223070000_limpeza_imagens_de_novo` | Reinstala a limpeza de imagens (a de 30/10 não estava no banco de produção): fila `imagens_descartadas`, `imagens_para_apagar`, `pode_descartar_imagem`, gatilho ao apagar mesa e o limite do bucket (só WebP até 1 MB). Pode rodar mais de uma vez; termina com uma conferência de 8 linhas "ok" | sim (8 de 8 "ok" em 23/12) |
 | `20261224000000_redefinir_senha` | `pode_redefinir_senha` (quem o mestre pode trocar a senha) e gatilho `travar_dono` (o dono e a mesa de origem da ficha não mudam). Pode rodar mais de uma vez; termina com 2 linhas "ok". Rodar **antes** de publicar o app | sim |
+| `20261225000000_anotacoes` | Tabela `anotacoes` (o dono da ficha escreve, o mestre só lê), `pode_escrever_anotacao` e o gatilho das datas e do limite de 100. Pode rodar mais de uma vez; termina com 6 linhas "ok". Rodar **antes** de publicar o app | sim |
 
 ## Estado atual
 
@@ -342,6 +347,8 @@ O ping passou a ser de 6 em 6 horas. Se o keep-alive do GitHub falhar com `Could
 deploy da Vercel falhou. Atualizado para 16.4.6. Se um deploy falhar do nada, rode `npm run build` local e procure esse erro.
 
 **Ainda não testado logado:**
+- Anotações: o jogador escreve uma nota, o mestre a lê pela ficha dele e um colega não vê (testado num Postgres local e na
+  tela com um banco simulado).
 - Num celular de verdade, com o mestre do outro lado: o aviso de teste pedido e de "É a sua vez!" chegando com a ficha
   rolada, a vibração no Android, os avisos depois de bloquear e desbloquear a tela, e o dano pelo painel de combate.
 - Num celular de verdade: "Manter a tela acesa" (no iPhone instalado, só em versões recentes do iOS), o teclado de

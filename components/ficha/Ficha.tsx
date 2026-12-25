@@ -3,6 +3,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { Check, Dices, HeartPulse, Layers, Loader2, Pencil, ScrollText, Skull, Swords, TriangleAlert } from "lucide-react";
 import { cn } from "cn";
+import { Anotacoes } from "@/components/ficha/Anotacoes";
 import { Atributos } from "@/components/ficha/Atributos";
 import { ALVO_COMBATE, ALVO_PEDIDOS, AvisosProvider, useAvisos } from "@/components/ficha/avisos";
 import { Divisor } from "@/components/Divisor";
@@ -162,7 +163,7 @@ const TIPOS_BARALHO = ["arquetipo", "trauma"] as const;
 const TIPOS_HABILIDADE = ["habilidade", "caminho"] as const;
 
 // A aba aberta fica guardada no aparelho: ao recarregar, o jogador volta para onde estava.
-const ABAS = ["baralho", "inventario", "conhecimento", "habilidade", "memorias"];
+const ABAS = ["baralho", "inventario", "conhecimento", "habilidade", "memorias", "anotacoes"];
 const semAssinatura = () => () => {};
 
 function useAbaGuardada(chave: string) {
@@ -226,9 +227,8 @@ function Conteudo({ dados }: { dados: DadosFicha }) {
           <TabsTrigger value="inventario" className="h-11 px-3 text-base lg:flex-1">Inventário</TabsTrigger>
           <TabsTrigger value="conhecimento" className="h-11 px-3 text-base lg:flex-1">Conhecimento</TabsTrigger>
           <TabsTrigger value="habilidade" className="h-11 px-3 text-base lg:flex-1">Habilidade e Caminho</TabsTrigger>
-          <TabsTrigger value="memorias" className="col-span-2 h-11 px-3 text-base sm:col-span-2 lg:flex-1">
-            Memórias e Graças
-          </TabsTrigger>
+          <TabsTrigger value="memorias" className="h-11 px-3 text-base lg:flex-1">Memórias e Graças</TabsTrigger>
+          <TabsTrigger value="anotacoes" className="h-11 px-3 text-base lg:flex-1">Anotações</TabsTrigger>
         </TabsList>
         <TabsContent value="baralho">
           <Baralho
@@ -276,6 +276,9 @@ function Conteudo({ dados }: { dados: DadosFicha }) {
             aoMudarInventario={ao.recarregarInventario}
             aoMudarGracas={ao.recarregarGracas}
           />
+        </TabsContent>
+        <TabsContent value="anotacoes">
+          <Anotacoes />
         </TabsContent>
       </Tabs>
       {/* liga-se uma vez só: fica no fim, sem empurrar a ficha para baixo */}

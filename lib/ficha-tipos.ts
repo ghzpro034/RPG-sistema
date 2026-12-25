@@ -313,3 +313,11 @@ export function textoDoBonus(bonus: BonusFicha | null | undefined) {
     .map(([chave, v]) => `${v > 0 ? "+" : ""}${v} ${nomeDoBonus(chave)}`)
     .join(" · ");
 }
+
+/** Uma nota do jogador na aba Anotações (o mestre só lê). */
+export type Anotacao = {
+  id: string;
+  titulo: string;
+  texto: string;
+  atualizada_em: string;
+};
